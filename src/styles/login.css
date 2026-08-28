@@ -1,0 +1,375 @@
+.login-page-wrapper {
+  min-height: 100vh;
+  width: 100vw;
+  background-color: #0b2416;
+  padding: 12px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+}
+
+.login-viewport-frame {
+  position: relative;
+  width: 100%;
+  height: calc(100vh - 24px);
+  min-height: 660px;
+  background-color: #f5f6ee;
+  border-radius: 10px;
+  overflow: hidden;
+  box-shadow: 0 20px 45px rgba(0, 0, 0, 0.45);
+}
+
+.login-wheat-bg {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 65%;
+  background-size: cover;
+  background-position: center 30%;
+  background-repeat: no-repeat;
+  z-index: 1;
+}
+
+.login-gradient-overlay {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    180deg,
+    #f5f6ee 0%,
+    #f5f6ee 30%,
+    rgba(245, 246, 238, 0.88) 42%,
+    rgba(245, 246, 238, 0.35) 60%,
+    rgba(245, 246, 238, 0) 80%
+  );
+  z-index: 2;
+  pointer-events: none;
+}
+
+.login-farmer-fg {
+  position: absolute;
+  bottom: 0;
+  left: 20px;
+  width: 440px;
+  height: 68%;
+  background-size: contain;
+  background-position: left bottom;
+  background-repeat: no-repeat;
+  z-index: 4;
+  pointer-events: none;
+}
+
+.login-top-gov-emblem {
+  position: absolute;
+  top: 24px;
+  left: 32px;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  z-index: 10;
+}
+
+.login-national-emblem-img {
+  height: 48px;
+  width: auto;
+  object-fit: contain;
+}
+
+.login-gov-text {
+  display: flex;
+  flex-direction: column;
+  line-height: 1.15;
+}
+
+.login-hindi-gov {
+  font-family: var(--font-hindi);
+  font-size: 15px;
+  font-weight: 700;
+  color: #1e293b;
+}
+
+.login-eng-gov {
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 1.2px;
+  color: #334155;
+  text-transform: uppercase;
+}
+
+.login-top-app-logo {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding-left: 14px;
+  border-left: 1px solid rgba(0, 0, 0, 0.12);
+}
+
+.login-top-app-logo img {
+  width: 32px;
+  height: 32px;
+  object-fit: contain;
+}
+
+.login-left-brand-block {
+  position: absolute;
+  top: 22%;
+  left: 0;
+  right: 520px;
+  margin: 0 auto;
+  max-width: 480px;
+  text-align: center;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  z-index: 10;
+}
+
+.login-brand-leaf-icon {
+  margin-bottom: 12px;
+}
+
+.login-main-title {
+  display: flex;
+  flex-direction: column;
+  font-size: 31px;
+  font-weight: 800;
+  color: #143521;
+  line-height: 1.25;
+  letter-spacing: -0.4px;
+}
+
+.login-tagline-hindi {
+  font-family: var(--font-hindi);
+  font-size: 18px;
+  font-weight: 600;
+  color: #235b3a;
+  margin-top: 10px;
+}
+
+.login-card-container {
+  position: absolute;
+  top: 50%;
+  right: 48px;
+  transform: translateY(-50%);
+  z-index: 10;
+}
+
+.login-card {
+  width: 440px;
+  background: #ffffff;
+  border-radius: 18px;
+  box-shadow: 0 16px 45px rgba(0, 0, 0, 0.1), 0 4px 14px rgba(0, 0, 0, 0.05);
+  padding: 38px 36px 28px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  border: 1px solid rgba(226, 232, 240, 0.8);
+}
+
+.login-card-leaf-icon {
+  margin-bottom: 10px;
+}
+
+.login-card-title {
+  font-size: 24px;
+  font-weight: 800;
+  color: #0f172a;
+  margin-bottom: 4px;
+}
+
+.login-card-subtitle {
+  font-size: 13.5px;
+  color: #64748b;
+  margin-bottom: 24px;
+}
+
+.login-form {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+
+.login-input-group {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  text-align: left;
+}
+
+.login-label {
+  font-size: 13px;
+  font-weight: 600;
+  color: #334155;
+}
+
+.login-input {
+  width: 100%;
+  height: 46px;
+  padding: 0 16px;
+  border: 1.5px solid #e2e8f0;
+  border-radius: 9px;
+  font-size: 14px;
+  color: #0f172a;
+  background-color: #ffffff;
+  transition: border-color 0.2s, box-shadow 0.2s;
+  box-sizing: border-box;
+}
+
+.login-input:focus {
+  border-color: #1e5233;
+  box-shadow: 0 0 0 3px rgba(30, 82, 51, 0.12);
+}
+
+.login-input::placeholder {
+  color: #94a3b8;
+}
+
+.login-password-wrapper {
+  position: relative;
+  width: 100%;
+}
+
+.login-input-password {
+  padding-right: 42px;
+}
+
+.login-eye-btn {
+  position: absolute;
+  right: 12px;
+  top: 50%;
+  transform: translateY(-50%);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: transparent;
+  border: none;
+  cursor: pointer;
+  padding: 4px;
+}
+
+.login-forgot-row {
+  display: flex;
+  justify-content: flex-end;
+  margin-top: -6px;
+}
+
+.login-forgot-link {
+  font-size: 12.5px;
+  font-weight: 600;
+  color: #1e5233;
+  background: none;
+  border: none;
+  cursor: pointer;
+}
+
+.login-forgot-link:hover {
+  text-decoration: underline;
+}
+
+.login-submit-btn {
+  width: 100%;
+  height: 46px;
+  background-color: #194a2b;
+  color: #ffffff;
+  font-size: 15px;
+  font-weight: 700;
+  border-radius: 9px;
+  border: none;
+  cursor: pointer;
+  box-shadow: 0 3px 8px rgba(25, 74, 43, 0.25);
+  transition: background-color 0.2s, transform 0.15s;
+  margin-top: 6px;
+}
+
+.login-submit-btn:hover {
+  background-color: #133921;
+  transform: translateY(-1px);
+}
+
+.login-card-footer {
+  width: 100%;
+  margin-top: 22px;
+  text-align: center;
+}
+
+.login-copyright {
+  font-size: 11.5px;
+  color: #64748b;
+  margin-bottom: 14px;
+}
+
+.login-partner-logos {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 24px;
+}
+
+.login-logo-digital-india {
+  height: 26px;
+  width: auto;
+  object-fit: contain;
+}
+
+.login-enam-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  background-color: #1a5b34;
+  color: #ffffff;
+  padding: 4px 12px;
+  border-radius: 5px;
+  font-size: 11.5px;
+  font-weight: 700;
+  letter-spacing: 0.5px;
+}
+
+.login-enam-badge svg {
+  width: 13px;
+  height: 13px;
+}
+
+@media (max-width: 1200px) {
+  .login-left-brand-block {
+    right: 470px;
+    max-width: 420px;
+  }
+  .login-card {
+    width: 400px;
+    padding: 30px 28px 22px;
+  }
+}
+
+@media (max-width: 900px) {
+  .login-viewport-frame {
+    height: auto;
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    padding: 28px 18px;
+    overflow-y: auto;
+  }
+  .login-top-gov-emblem {
+    position: static;
+    margin-bottom: 20px;
+    flex-wrap: wrap;
+  }
+  .login-left-brand-block {
+    position: static;
+    right: auto;
+    margin-bottom: 24px;
+    max-width: 100%;
+  }
+  .login-card-container {
+    position: static;
+    transform: none;
+    width: 100%;
+    max-width: 440px;
+    margin: 0 auto;
+  }
+  .login-farmer-fg {
+    display: none;
+  }
+}
