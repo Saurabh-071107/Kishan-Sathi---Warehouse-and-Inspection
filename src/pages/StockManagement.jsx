@@ -1,14 +1,50 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { Search, Download } from 'lucide-react';
-import { stockManagementData } from '../data/mockData';
+import { getStock, getDashboardStats } from '../services/api';
 import StatusBadge from '../components/StatusBadge';
 import Modal from '../components/Modal';
 
 export default function StockManagement() {
-  const [stockItems] = useState(stockManagementData.items);
+  const [stockItems, setStockItems] = useState([]);
+  const [kpis, setKpis] = useState({ totalStockMT: 0, totalValueINR: '₹0', noOfItems: 0, lowStockItems: 0 });
+  const [loading, setLoading] = useState(true);
   const [searchQuery, setSearchQuery] = useState('');
   const [categoryFilter, setCategoryFilter] = useState('All');
   const [reportModal, setReportModal] = useState(false);
+
+  useEffect(() => {
+    async function loadData() {
+      try {
+        const stockRes = await getStock();
+        const statsRes = await getDashboardStats();
+        
+        const items = stockRes.data || [];
+        setStockItems(items.map(i => ({
+          item: i.product_name,
+          category: i.category,
+          availableStock: i.available_mt,
+          reserved: i.reserved_mt,
+          unit: 'MT',
+          status: i.status || 'Good',
+          badgeType: i.status === 'Low' || i.status === 'Critical' ? 'critical' : 'success'
+        })));
+        
+        if (statsRes.data && statsRes.data.kpis) {
+          setKpis({
+            totalStockMT: statsRes.data.kpis.totalStockMT,
+            totalValueINR: '₹28,75,450', // Mock value for now
+            noOfItems: items.length,
+            lowStockItems: statsRes.data.kpis.lowStockItems
+          });
+        }
+      } catch (err) {
+        console.error(err);
+      } finally {
+        setLoading(false);
+      }
+    }
+    loadData();
+  }, []);
 
   const filteredItems = stockItems.filter((item) => {
     const matchesSearch = item.item.toLowerCase().includes(searchQuery.toLowerCase());
@@ -16,34 +52,36 @@ export default function StockManagement() {
     return matchesSearch && matchesCategory;
   });
 
+  if (loading) return <div>Loading stock data...</div>;
+
   return (
     <div className="animate-fade-in">
       <div className="kpi-grid">
         <div className="kpi-card">
           <span className="kpi-title">Total Stock (MT)</span>
           <div className="kpi-value-row">
-            <span className="kpi-value">{stockManagementData.kpis.totalStockMT}</span>
+            <span className="kpi-value">{kpis.totalStockMT}</span>
           </div>
         </div>
 
         <div className="kpi-card">
           <span className="kpi-title">Total Value (₹)</span>
           <div className="kpi-value-row">
-            <span className="kpi-value">{stockManagementData.kpis.totalValueINR}</span>
+            <span className="kpi-value">{kpis.totalValueINR}</span>
           </div>
         </div>
 
         <div className="kpi-card">
           <span className="kpi-title">No. of Items</span>
           <div className="kpi-value-row">
-            <span className="kpi-value">{stockManagementData.kpis.noOfItems}</span>
+            <span className="kpi-value">{kpis.noOfItems}</span>
           </div>
         </div>
 
         <div className="kpi-card">
           <span className="kpi-title">Low Stock Items</span>
           <div className="kpi-value-row">
-            <span className="kpi-value red">{stockManagementData.kpis.lowStockItems}</span>
+            <span className="kpi-value red">{kpis.lowStockItems}</span>
           </div>
         </div>
       </div>

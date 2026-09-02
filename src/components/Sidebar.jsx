@@ -10,9 +10,12 @@ import {
   FileBarChart,
   Bell,
   Settings,
+  Store,
+  Truck,
+  Boxes,
 } from 'lucide-react';
 
-const baseNavItems = [
+const warehouseNavItems = [
   { id: 'dashboard', label: 'Dashboard', icon: LayoutDashboard },
   { id: 'darkstore-orders', label: 'Orders', subLabel: 'From Darkstore', icon: ShoppingBag },
   { id: 'stock-management', label: 'Stock Management', icon: Package },
@@ -25,13 +28,28 @@ const baseNavItems = [
   { id: 'settings', label: 'Settings', icon: Settings },
 ];
 
+const darkstoreNavItems = [
+  { id: 'darkstore-dashboard', label: 'Dashboard', subLabel: 'Hub Overview', icon: LayoutDashboard },
+  { id: 'darkstore-customer-orders', label: 'Customer Orders', subLabel: 'Territory Orders', icon: ShoppingBag, badgeKey: 'customer_order' },
+  { id: 'darkstore-stock', label: 'Darkstore Stock', subLabel: 'Inventory Ledger', icon: Package },
+  { id: 'darkstore-warehouse-orders', label: 'Warehouse Orders', subLabel: 'Restock Inbound', icon: Truck },
+  { id: 'darkstore-reports', label: 'Reports', subLabel: '& Analytics', icon: FileBarChart },
+  { id: 'notifications', label: 'Notifications', icon: Bell, badgeKey: 'notification' },
+  { id: 'darkstore-settings', label: 'Settings', subLabel: '& Territory', icon: Settings },
+];
+
 export default function Sidebar({
   activeScreen,
   setActiveScreen,
   sidebarOpen,
-  verificationCount = 12,
-  notificationCount = 8,
+  userRole = 'warehouse_manager',
+  verificationCount = 0,
+  notificationCount = 0,
+  customerOrderCount = 0,
 }) {
+  const isDarkstore = userRole === 'darkstore_manager';
+  const navItems = isDarkstore ? darkstoreNavItems : warehouseNavItems;
+
   return (
     <aside className={`sidebar ${sidebarOpen ? '' : 'collapsed'}`}>
       <div
@@ -69,7 +87,7 @@ export default function Sidebar({
 
       <nav style={{ flex: 1, overflowY: 'auto' }}>
         <ul className="sidebar-nav-list">
-          {baseNavItems.map((item) => {
+          {navItems.map((item) => {
             const Icon = item.icon;
             const isActive = activeScreen === item.id;
             const badgeValue =
@@ -77,6 +95,8 @@ export default function Sidebar({
                 ? verificationCount
                 : item.badgeKey === 'notification'
                 ? notificationCount
+                : item.badgeKey === 'customer_order'
+                ? customerOrderCount
                 : null;
 
             return (
@@ -112,8 +132,10 @@ export default function Sidebar({
 
       {sidebarOpen && (
         <div className="sidebar-footer">
-          <p>© 2024 Government of India.</p>
-          <p style={{ opacity: 0.75 }}>All rights reserved.</p>
+          <p>© 2026 Nexora</p>
+          <p style={{ opacity: 0.8, fontSize: '10.5px', marginTop: '2px', lineHeight: 1.3 }}>
+            Rajiv Gandhi Institute of Petroleum Technology
+          </p>
         </div>
       )}
     </aside>

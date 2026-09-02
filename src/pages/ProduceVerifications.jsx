@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { produceVerifications } from '../data/mockData';
+
 import StatusBadge from '../components/StatusBadge';
 import {
   Calendar,
@@ -10,23 +10,76 @@ import {
 } from 'lucide-react';
 import Modal from '../components/Modal';
 
+import { getAllProduceForWarehouse, updateProduce } from '../services/api';
+
+const initialKpis = { pending: 0, todayUploads: 0, verified: 0, rejected: 0 };
+
 export default function ProduceVerifications({ onNavigateToInspection }) {
   const [activeTab, setActiveTab] = useState('Pending');
-  const [records, setRecords] = useState(produceVerifications.records);
+  const [records, setRecords] = useState([]);
+  const [kpis, setKpis] = useState(initialKpis);
+  const [isLoading, setIsLoading] = useState(true);
   const [searchQuery] = useState('');
   const [scheduleModalItem, setScheduleModalItem] = useState(null);
   const [scheduledSuccessToast, setScheduledSuccessToast] = useState(null);
 
   const [inspectorName, setInspectorName] = useState('Rajesh Kumar');
-  const [inspectionDate, setInspectionDate] = useState('2024-05-25');
+  const [inspectionDate, setInspectionDate] = useState('2026-09-03');
   const [inspectionTime, setInspectionTime] = useState('10:30 AM');
   const [sendSms, setSendSms] = useState(true);
 
+  React.useEffect(() => {
+    getAllProduceForWarehouse()
+      .then(response => {
+        const items = response.data || [];
+        const formattedRecords = items.map(d => {
+          let statusStr = 'Pending';
+          let badgeType = 'pending';
+          
+          if (d.status === 'pending_inspection') { statusStr = 'Pending'; badgeType = 'pending'; }
+          else if (d.status === 'in_progress' || d.status === 'scheduled') { statusStr = 'Scheduled'; badgeType = 'in-progress'; }
+          else if (d.status === 'verified' || d.status === 'inspected' || d.status === 'approved') { statusStr = 'Verified'; badgeType = 'verified'; }
+          else if (d.status === 'rejected') { statusStr = 'Rejected'; badgeType = 'rejected'; }
+          else { statusStr = 'Completed'; badgeType = 'verified'; }
+
+          return {
+            id: d.id.split('-')[0].toUpperCase(),
+            originalId: d.id,
+            farmerName: d.farmer_name,
+            produce: d.product_name,
+            quantity: d.quantity_kg,
+            uploadDate: new Date(d.created_at * 1000).toLocaleDateString(),
+            status: statusStr,
+            badgeType: badgeType,
+            scheduledInfo: d.scheduled_visit ? {
+              date: d.scheduled_visit,
+              time: '',
+              inspector: d.inspector_name || 'Rajesh Kumar',
+            } : null,
+          };
+        });
+        
+        setRecords(formattedRecords);
+        
+        setKpis({
+          pending: formattedRecords.filter(r => r.status === 'Pending').length,
+          todayUploads: formattedRecords.length,
+          verified: formattedRecords.filter(r => r.status === 'Verified').length,
+          rejected: formattedRecords.filter(r => r.status === 'Rejected').length
+        });
+        setIsLoading(false);
+      })
+      .catch(err => {
+        console.error('Failed to load produce verifications', err);
+        setIsLoading(false);
+      });
+  }, []);
+
   const filteredRecords = records.filter((rec) => {
     const matchesSearch =
-      rec.id.toLowerCase().includes(searchQuery.toLowerCase()) ||
-      rec.farmerName.toLowerCase().includes(searchQuery.toLowerCase()) ||
-      rec.produce.toLowerCase().includes(searchQuery.toLowerCase());
+      (rec?.id || '').toString().toLowerCase().includes(searchQuery.toLowerCase()) ||
+      (rec?.farmerName || '').toLowerCase().includes(searchQuery.toLowerCase()) ||
+      (rec?.produce || '').toLowerCase().includes(searchQuery.toLowerCase());
 
     if (activeTab === 'Pending') return matchesSearch && (rec.status === 'Pending' || rec.status === 'Scheduled');
     if (activeTab === 'In Progress') return matchesSearch && rec.status === 'In Progress';
@@ -38,7 +91,7 @@ export default function ProduceVerifications({ onNavigateToInspection }) {
     setScheduleModalItem(item);
   };
 
-  const handleSendScheduleToFarmer = (e) => {
+  const handleSendScheduleToFarmer = async (e) => {
     e.preventDefault();
     if (scheduleModalItem) {
       const scheduledInfo = {
@@ -47,6 +100,18 @@ export default function ProduceVerifications({ onNavigateToInspection }) {
         inspector: inspectorName,
         smsSent: sendSms,
       };
+
+      if (scheduleModalItem.originalId) {
+        try {
+          await updateProduce(scheduleModalItem.originalId, {
+            status: 'scheduled',
+            scheduled_visit: `${inspectionDate} at ${inspectionTime}`,
+            inspector_name: inspectorName,
+          });
+        } catch (err) {
+          console.error('Failed to update schedule in backend:', err);
+        }
+      }
 
       setRecords((prev) =>
         prev.map((r) =>
@@ -77,31 +142,33 @@ export default function ProduceVerifications({ onNavigateToInspection }) {
         <div className="kpi-card">
           <span className="kpi-title">Pending Verifications</span>
           <div className="kpi-value-row">
-            <span className="kpi-value orange">{produceVerifications.kpis.pending}</span>
+            <span className="kpi-value orange">{kpis.pending}</span>
           </div>
         </div>
 
         <div className="kpi-card">
           <span className="kpi-title">Today's Uploads</span>
           <div className="kpi-value-row">
-            <span className="kpi-value blue">{produceVerifications.kpis.todayUploads}</span>
+            <span className="kpi-value blue">{kpis.todayUploads}</span>
           </div>
         </div>
 
         <div className="kpi-card">
           <span className="kpi-title">Verified</span>
           <div className="kpi-value-row">
-            <span className="kpi-value green">{produceVerifications.kpis.verified}</span>
+            <span className="kpi-value green">{kpis.verified}</span>
           </div>
         </div>
 
         <div className="kpi-card">
           <span className="kpi-title">Rejected</span>
           <div className="kpi-value-row">
-            <span className="kpi-value red">{produceVerifications.kpis.rejected}</span>
+            <span className="kpi-value red">{kpis.rejected}</span>
           </div>
         </div>
       </div>
+
+      {isLoading && <div style={{ padding: '20px', textAlign: 'center' }}>Loading produce data...</div>}
 
       {scheduledSuccessToast && (
         <div
@@ -132,19 +199,13 @@ export default function ProduceVerifications({ onNavigateToInspection }) {
             className={`tab-btn ${activeTab === 'Pending' ? 'active' : ''}`}
             onClick={() => setActiveTab('Pending')}
           >
-            Pending / Scheduled (12)
-          </button>
-          <button
-            className={`tab-btn ${activeTab === 'In Progress' ? 'active' : ''}`}
-            onClick={() => setActiveTab('In Progress')}
-          >
-            In Progress (3)
+            Pending / Scheduled ({records.filter(r => r.status === 'Pending' || r.status === 'Scheduled').length})
           </button>
           <button
             className={`tab-btn ${activeTab === 'Completed' ? 'active' : ''}`}
             onClick={() => setActiveTab('Completed')}
           >
-            Completed
+            Completed ({records.filter(r => r.status === 'Verified' || r.status === 'Completed').length})
           </button>
         </div>
 

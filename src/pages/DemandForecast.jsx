@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { demandForecastData } from '../data/mockData';
+
 import {
   CheckCircle2,
   ArrowUpRight,
@@ -7,6 +7,15 @@ import {
   RefreshCw,
 } from 'lucide-react';
 import StatusBadge from '../components/StatusBadge';
+
+const demandForecastData = {
+  kpis: { totalForecastedDemandMT: 0, demandGrowthPercent: '0%', highDemand: 'None', supplyDeficitMT: 0, volatilityIndex: 0 },
+  chartLabels: [],
+  series: [],
+  commodityMatrix: [],
+  districtDistribution: [],
+  analyticsAdvisories: []
+};
 
 const width = 640;
 const height = 280;

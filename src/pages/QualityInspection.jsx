@@ -1,5 +1,4 @@
 import React, { useState } from 'react';
-import { qualityInspectionData } from '../data/mockData';
 import {
   CheckCircle2,
   RefreshCw,
@@ -8,26 +7,64 @@ import {
 import confetti from 'canvas-confetti';
 import Modal from '../components/Modal';
 
+import { updateProduce } from '../services/api';
+
 export default function QualityInspection({ inspectionItem, onApprovalSuccess }) {
-  const [data] = useState(qualityInspectionData);
+  const fallbackData = {
+    inspectionId: 'INSP-PENDING',
+    farmer: 'Unknown Farmer',
+    produce: 'Produce',
+    quantity: '0',
+    images: [],
+    details: [
+      { parameter: 'Size Uniformity', value: 'N/A' },
+      { parameter: 'Color Intensity', value: 'N/A' }
+    ],
+    grade: 'A',
+    gradeLabel: 'Standard',
+    recommendedPrice: '₹ 2850/Quintal',
+    notes: 'No inspection data available',
+    inspector: 'System'
+  };
+  const [data] = useState({ ...fallbackData, ...(inspectionItem || {}) });
   const [isApproved, setIsApproved] = useState(false);
   const [lightboxIndex, setLightboxIndex] = useState(null);
   const [reinspectModal, setReinspectModal] = useState(false);
   const [reinspectReason, setReinspectReason] = useState('Requires secondary sample verification');
+  const [isSubmitting, setIsSubmitting] = useState(false);
 
-  const handleApprove = () => {
-    setIsApproved(true);
+  const handleApprove = async () => {
+    if (isSubmitting) return;
+    setIsSubmitting(true);
+    
     try {
-      confetti({
-        particleCount: 80,
-        spread: 70,
-        origin: { y: 0.6 },
-      });
-    } catch (e) {
-      // Confetti fallback
-    }
-    if (onApprovalSuccess) {
-      onApprovalSuccess(data.inspectionId);
+      if (inspectionItem?.originalId) {
+        await updateProduce(inspectionItem.originalId, {
+          status: 'verified',
+          grade: 'Grade A',
+          price_per_kg: 28.5,
+          inspector_name: 'Rajesh Kumar (Govt Agri QC)',
+        });
+      }
+      
+      setIsApproved(true);
+      try {
+        confetti({
+          particleCount: 80,
+          spread: 70,
+          origin: { y: 0.6 },
+        });
+      } catch (e) {
+        // Confetti fallback
+      }
+      if (onApprovalSuccess) {
+        onApprovalSuccess(data.inspectionId);
+      }
+    } catch (err) {
+      console.error('Failed to update produce status', err);
+      alert('Failed to approve inspection: ' + err.message);
+    } finally {
+      setIsSubmitting(false);
     }
   };
 

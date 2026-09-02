@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import Navbar from './components/Navbar';
 import Sidebar from './components/Sidebar';
 import Login from './pages/Login';
@@ -13,6 +13,23 @@ import Notifications from './pages/Notifications';
 import Reports from './pages/Reports';
 import Settings from './pages/Settings';
 
+// Darkstore Specific Pages
+import DarkstoreDashboard from './pages/DarkstoreDashboard';
+import DarkstoreCustomerOrders from './pages/DarkstoreCustomerOrders';
+import DarkstoreStock from './pages/DarkstoreStock';
+import DarkstoreWarehouseOrders from './pages/DarkstoreWarehouseOrders';
+import DarkstoreReports from './pages/DarkstoreReports';
+import DarkstoreSettings from './pages/DarkstoreSettings';
+
+import {
+  getNotifications,
+  getPendingVerifications,
+  getDarkstoreCustomerOrders,
+  getCurrentUser,
+  logoutWarehouse,
+  initPortalSession
+} from './services/api';
+
 const screenTitles = {
   dashboard: 'Warehouse Dashboard',
   'darkstore-orders': 'Orders from Darkstore',
@@ -23,16 +40,110 @@ const screenTitles = {
   'demand-forecast': 'Demand Forecast & Insights',
   reports: 'Reports & Analytics',
   notifications: 'Notifications',
-  settings: 'Settings & Profile',
+  settings: 'Warehouse Settings & Profile',
+
+  // Darkstore Screen Titles
+  'darkstore-dashboard': 'Darkstore Hub Dashboard',
+  'darkstore-customer-orders': 'Customer Territory Orders',
+  'darkstore-stock': 'Darkstore Stock Management',
+  'darkstore-warehouse-orders': 'Warehouse Restock Orders',
+  'darkstore-reports': 'Darkstore Analytics & Reports',
+  'darkstore-settings': 'Darkstore & Territory Settings',
 };
 
+const darkstoreOnlyScreens = [
+  'darkstore-dashboard',
+  'darkstore-customer-orders',
+  'darkstore-stock',
+  'darkstore-warehouse-orders',
+  'darkstore-reports',
+  'darkstore-settings',
+];
+
+const warehouseOnlyScreens = [
+  'dashboard',
+  'darkstore-orders',
+  'stock-management',
+  'produce-verifications',
+  'quality-inspection',
+  'farmer-orders',
+  'demand-forecast',
+  'reports',
+  'settings',
+];
+
 export default function App() {
-  const [isAuthenticated, setIsAuthenticated] = useState(false);
-  const [activeScreen, setActiveScreen] = useState('dashboard');
+  const [currentUser, setCurrentUser] = useState(() => {
+    if (typeof window !== 'undefined') {
+      const urlPortal = new URLSearchParams(window.location.search).get('portal');
+      if (urlPortal === 'darkstore') {
+        const restored = initPortalSession('darkstore_manager');
+        if (restored) return restored;
+      } else if (urlPortal === 'warehouse') {
+        const restored = initPortalSession('warehouse_manager');
+        if (restored) return restored;
+      }
+    }
+    return getCurrentUser();
+  });
+
+  const [isAuthenticated, setIsAuthenticated] = useState(() => !!currentUser);
+  const userRole = currentUser?.role || 'warehouse_manager';
+  const isDarkstore = userRole === 'darkstore_manager';
+
+  const [activeScreen, setActiveScreen] = useState(() =>
+    isDarkstore ? 'darkstore-dashboard' : 'dashboard'
+  );
   const [sidebarOpen, setSidebarOpen] = useState(true);
   const [selectedInspection, setSelectedInspection] = useState(null);
-  const [unreadNotifications, setUnreadNotifications] = useState(5);
-  const [verificationCount, setVerificationCount] = useState(12);
+  const [unreadNotifications, setUnreadNotifications] = useState(0);
+  const [verificationCount, setVerificationCount] = useState(0);
+  const [customerOrderCount, setCustomerOrderCount] = useState(0);
+  const [restockPrefillCrop, setRestockPrefillCrop] = useState('');
+
+  const fetchBadgeCounts = async () => {
+    try {
+      const user = getCurrentUser();
+      if (!user) return;
+
+      if (user.role === 'darkstore_manager') {
+        const [notifsRes, ordersRes] = await Promise.all([
+          getNotifications().catch(() => []),
+          getDarkstoreCustomerOrders({ status: 'pending' }).catch(() => ({ data: [] })),
+        ]);
+        const notifsList = Array.isArray(notifsRes?.data) ? notifsRes.data : Array.isArray(notifsRes) ? notifsRes : [];
+        const unread = notifsList.filter(n => n.unread || n.is_read === 0 || n.is_read === false).length;
+        setUnreadNotifications(unread);
+        setCustomerOrderCount((ordersRes.data || []).length);
+      } else {
+        const [notifsRes, verifsRes] = await Promise.all([
+          getNotifications().catch(() => []),
+          getPendingVerifications().catch(() => []),
+        ]);
+        const notifsList = Array.isArray(notifsRes?.data) ? notifsRes.data : Array.isArray(notifsRes) ? notifsRes : [];
+        const verifsList = Array.isArray(verifsRes?.data) ? verifsRes.data : Array.isArray(verifsRes) ? verifsRes : [];
+
+        const unread = notifsList.filter(n => n.unread || n.is_read === 0 || n.is_read === false).length;
+        setUnreadNotifications(unread);
+        setVerificationCount(verifsList.length);
+      }
+    } catch (_) {}
+  };
+
+  useEffect(() => {
+    if (isAuthenticated) {
+      const user = getCurrentUser();
+      setCurrentUser(user);
+      if (user?.role === 'darkstore_manager' && !darkstoreOnlyScreens.includes(activeScreen) && activeScreen !== 'notifications') {
+        setActiveScreen('darkstore-dashboard');
+      } else if (user?.role === 'warehouse_manager' && !warehouseOnlyScreens.includes(activeScreen) && activeScreen !== 'notifications') {
+        setActiveScreen('dashboard');
+      }
+      fetchBadgeCounts();
+      const interval = setInterval(fetchBadgeCounts, 15000);
+      return () => clearInterval(interval);
+    }
+  }, [isAuthenticated, activeScreen]);
 
   const handleNavigateToInspection = (item) => {
     setSelectedInspection(item);
@@ -43,18 +154,41 @@ export default function App() {
     setVerificationCount((prev) => Math.max(0, prev - 1));
   };
 
+  const handleNavigateToRestock = (cropName) => {
+    setRestockPrefillCrop(cropName);
+    setActiveScreen('darkstore-warehouse-orders');
+  };
+
+  const handleLogout = () => {
+    logoutWarehouse();
+    setIsAuthenticated(false);
+    setCurrentUser(null);
+    setActiveScreen('dashboard');
+  };
+
   if (!isAuthenticated) {
-    return <Login onLoginSuccess={() => setIsAuthenticated(true)} />;
+    return (
+      <Login
+        onLoginSuccess={() => {
+          const user = getCurrentUser();
+          setCurrentUser(user);
+          setIsAuthenticated(true);
+          setActiveScreen(user?.role === 'darkstore_manager' ? 'darkstore-dashboard' : 'dashboard');
+          fetchBadgeCounts();
+        }}
+      />
+    );
   }
 
   return (
     <div className="app-container">
       <Navbar
-        pageTitle={screenTitles[activeScreen] || 'Warehouse Dashboard'}
+        pageTitle={screenTitles[activeScreen] || (isDarkstore ? 'Darkstore Operations Hub' : 'Warehouse Dashboard')}
         sidebarOpen={sidebarOpen}
         setSidebarOpen={setSidebarOpen}
-        onLogout={() => setIsAuthenticated(false)}
+        onLogout={handleLogout}
         onNavigate={(scr) => setActiveScreen(scr)}
+        userRole={userRole}
         unreadCount={unreadNotifications}
       />
 
@@ -63,12 +197,15 @@ export default function App() {
           activeScreen={activeScreen}
           setActiveScreen={setActiveScreen}
           sidebarOpen={sidebarOpen}
+          userRole={userRole}
           verificationCount={verificationCount}
           notificationCount={unreadNotifications}
+          customerOrderCount={customerOrderCount}
         />
 
         <main className="content-area">
           <div className="page-content">
+            {/* Warehouse Screens */}
             {activeScreen === 'dashboard' && (
               <Dashboard onNavigate={(scr) => setActiveScreen(scr)} />
             )}
@@ -87,15 +224,33 @@ export default function App() {
             )}
             {activeScreen === 'farmer-orders' && <FarmerOrders />}
             {activeScreen === 'demand-forecast' && <DemandForecast />}
+            {activeScreen === 'reports' && <Reports />}
+            {activeScreen === 'settings' && <Settings />}
+
+            {/* Darkstore Screens */}
+            {activeScreen === 'darkstore-dashboard' && (
+              <DarkstoreDashboard onNavigate={(scr) => setActiveScreen(scr)} />
+            )}
+            {activeScreen === 'darkstore-customer-orders' && (
+              <DarkstoreCustomerOrders />
+            )}
+            {activeScreen === 'darkstore-stock' && (
+              <DarkstoreStock onNavigateToRestock={handleNavigateToRestock} />
+            )}
+            {activeScreen === 'darkstore-warehouse-orders' && (
+              <DarkstoreWarehouseOrders prefillCrop={restockPrefillCrop} />
+            )}
+            {activeScreen === 'darkstore-reports' && <DarkstoreReports />}
+            {activeScreen === 'darkstore-settings' && <DarkstoreSettings />}
+
+            {/* Shared Screens */}
             {activeScreen === 'notifications' && (
               <Notifications onNavigate={(scr) => setActiveScreen(scr)} />
             )}
-            {activeScreen === 'reports' && <Reports />}
-            {activeScreen === 'settings' && <Settings />}
           </div>
 
           <footer className="app-footer">
-            <p>© 2024 Government of India. All rights reserved. | Farm Produce Warehouse Management System</p>
+            <p>© 2026 Nexora Rajiv Gandhi Institute of Petroleum Technology. All rights reserved. | {isDarkstore ? 'Kisan Sathi Darkstore Node' : 'Farm Produce Warehouse Management System'}</p>
           </footer>
         </main>
       </div>

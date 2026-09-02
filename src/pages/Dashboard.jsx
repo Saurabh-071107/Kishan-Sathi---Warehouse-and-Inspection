@@ -1,23 +1,8 @@
-import React from 'react';
+import React, { useState, useEffect } from 'react';
 import {
-  FileCheck2,
-  AlertTriangle,
-  ShoppingBag,
-  ArrowUpRight,
-  Clock,
-  CheckCircle2,
-  Upload,
-  ChevronRight,
-  Thermometer,
-  Droplets,
-  Boxes,
+  FileCheck2, AlertTriangle, ShoppingBag, ArrowUpRight, Clock, CheckCircle2, Upload, ChevronRight, Thermometer, Droplets, Boxes,
 } from 'lucide-react';
-import {
-  dashboardStats,
-  stockOverview,
-  demandInsights,
-  recentActivities,
-} from '../data/mockData';
+import { getDashboardStats, getDarkstoreOrders, getDemandData } from '../services/api';
 
 const storageChambers = [
   { name: 'Cold Room 01 (Perishables)', temp: '3.8°C', humidity: '90% RH', occupancy: '84.5%', status: 'Optimal' },
@@ -26,19 +11,54 @@ const storageChambers = [
   { name: 'Ripening Chamber 01', temp: '16.2°C', humidity: '92% RH', occupancy: '62.0%', status: 'Active' },
 ];
 
-const activeDispatches = [
-  { id: 'ORD12345', store: 'FreshCart Jaipur', items: 'Tomato, Onion, Potato', qty: '500 KG', status: 'Pending', badge: 'pending' },
-  { id: 'ORD12344', store: 'QuickMart Jodhpur', items: 'Onion, Potato', qty: '300 KG', status: 'In Progress', badge: 'in-progress' },
-  { id: 'ORD12342', store: 'DailyBasket Kota', items: 'Potato, Onion', qty: '400 KG', status: 'Completed', badge: 'completed' },
-];
-
 const size = 180;
 const strokeWidth = 26;
 const radius = (size - strokeWidth) / 2;
 const circumference = 2 * Math.PI * radius;
 
 export default function Dashboard({ onNavigate }) {
+  const [loading, setLoading] = useState(true);
+  const [stats, setStats] = useState(null);
+  const [activeDispatches, setActiveDispatches] = useState([]);
+  const [demandInsights, setDemandInsights] = useState([]);
+
+  useEffect(() => {
+    async function loadData() {
+      try {
+        const statsRes = await getDashboardStats();
+        const ordersRes = await getDarkstoreOrders();
+        const demandRes = await getDemandData();
+        
+        setStats(statsRes.data);
+        const allOrders = ordersRes.data || [];
+        const activeOrders = allOrders.filter(o => o.status !== 'completed' && o.status !== 'cancelled');
+        setActiveDispatches(activeOrders.length > 0 ? activeOrders : allOrders.slice(0, 5));
+        
+        // Mocking demand insights from mandi rates if needed, or keeping it empty
+        setDemandInsights((demandRes.data || []).slice(0, 4).map(d => ({
+          item: d.commodity, status: 'Rising', color: '#f59e0b'
+        })));
+      } catch (e) {
+        console.error(e);
+      } finally {
+        setLoading(false);
+      }
+    }
+    loadData();
+  }, []);
+
+  if (loading) return <div>Loading dashboard...</div>;
+  if (!stats) return <div>Error loading dashboard</div>;
+
   let cumulativePercent = 0;
+  const kpis = stats.kpis;
+  const stockOverview = stats.stockOverview.map(s => ({
+    category: s.category || 'Other',
+    mt: s.available_mt,
+    percentage: 25, // Mock percentage for now
+    color: '#3b82f6'
+  }));
+  const recentActivities = stats.recentActivity;
 
   return (
     <div className="animate-fade-in" style={{ display: 'flex', flexDirection: 'column', gap: '22px' }}>
@@ -49,11 +69,11 @@ export default function Dashboard({ onNavigate }) {
             <Boxes size={16} color="#64748b" />
           </div>
           <div className="kpi-value-row">
-            <span className="kpi-value">{dashboardStats.totalStockMT}</span>
+            <span className="kpi-value">{kpis.totalStockMT}</span>
           </div>
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginTop: '6px' }}>
             <span className="kpi-subtext trend-up">
-              <ArrowUpRight size={14} /> {dashboardStats.stockTrend}
+              <ArrowUpRight size={14} /> +2.4%
             </span>
             <span style={{ fontSize: '11.5px', color: '#64748b', fontWeight: 600 }}>Val: ₹28.75L</span>
           </div>
@@ -65,11 +85,11 @@ export default function Dashboard({ onNavigate }) {
             <ShoppingBag size={16} color="#64748b" />
           </div>
           <div className="kpi-value-row">
-            <span className="kpi-value">{dashboardStats.ordersReceived}</span>
+            <span className="kpi-value">{kpis.ordersReceived}</span>
           </div>
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginTop: '6px' }}>
             <span className="kpi-subtext blue">
-              {dashboardStats.ordersTrend}
+              Steady
             </span>
             <span style={{ fontSize: '11.5px', color: '#16a34a', fontWeight: 600 }}>23 Completed</span>
           </div>
@@ -81,11 +101,11 @@ export default function Dashboard({ onNavigate }) {
             <FileCheck2 size={16} color="#64748b" />
           </div>
           <div className="kpi-value-row">
-            <span className="kpi-value orange">{dashboardStats.pendingVerifications}</span>
+            <span className="kpi-value orange">{kpis.pendingVerifications}</span>
           </div>
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginTop: '6px' }}>
             <span className="kpi-subtext orange">
-              {dashboardStats.pendingSubtext}
+              Action Req.
             </span>
             <span style={{ fontSize: '11.5px', color: '#d97706', fontWeight: 600 }}>8 Sched Today</span>
           </div>
@@ -97,11 +117,11 @@ export default function Dashboard({ onNavigate }) {
             <AlertTriangle size={16} color="#dc2626" />
           </div>
           <div className="kpi-value-row">
-            <span className="kpi-value red">{dashboardStats.lowStockItems}</span>
+            <span className="kpi-value red">{kpis.lowStockItems}</span>
           </div>
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginTop: '6px' }}>
             <span className="kpi-subtext red">
-              {dashboardStats.lowStockSubtext}
+              Critical
             </span>
             <span style={{ fontSize: '11.5px', color: '#dc2626', fontWeight: 600 }}>Reorder Alert</span>
           </div>
@@ -157,7 +177,7 @@ export default function Dashboard({ onNavigate }) {
             <div>
               <h2 className="card-title">Stock Overview & Capacity</h2>
               <p style={{ fontSize: '12px', color: '#64748b', marginTop: '2px' }}>
-                Total 1,245.50 MT inventory distributed across cold chain and dry silos
+                Total {kpis.totalStockMT} MT inventory distributed across cold chain and dry silos
               </p>
             </div>
             <button
@@ -219,44 +239,12 @@ export default function Dashboard({ onNavigate }) {
                 }}
               >
                 <span style={{ fontSize: '18px', fontWeight: 800, color: '#0f172a' }}>
-                  1,245.50
+                  {kpis.totalStockMT}
                 </span>
                 <span style={{ fontSize: '11px', color: '#64748b', fontWeight: 600 }}>
                   MT Total
                 </span>
               </div>
-            </div>
-
-            <div style={{ display: 'flex', flexDirection: 'column', gap: '10px', minWidth: '170px' }}>
-              {stockOverview.map((item, idx) => (
-                <div
-                  key={idx}
-                  style={{
-                    display: 'flex',
-                    alignItems: 'center',
-                    justifyContent: 'space-between',
-                    gap: '16px',
-                    fontSize: '13px',
-                  }}
-                >
-                  <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-                    <span
-                      style={{
-                        width: '9px',
-                        height: '9px',
-                        borderRadius: '50%',
-                        backgroundColor: item.color,
-                        display: 'inline-block',
-                      }}
-                    />
-                    <span style={{ color: '#334155', fontWeight: 500 }}>{item.category}</span>
-                  </div>
-                  <div style={{ display: 'flex', gap: '8px' }}>
-                    <span style={{ color: '#64748b', fontSize: '12px' }}>{item.mt.toFixed(0)} MT</span>
-                    <span style={{ fontWeight: 700, color: '#0f172a' }}>{item.percentage}%</span>
-                  </div>
-                </div>
-              ))}
             </div>
           </div>
         </div>
@@ -361,21 +349,35 @@ export default function Dashboard({ onNavigate }) {
                 </tr>
               </thead>
               <tbody>
-                {activeDispatches.map((ord) => (
-                  <tr key={ord.id}>
-                    <td className="code-font">{ord.id}</td>
-                    <td>
-                      <div style={{ display: 'flex', flexDirection: 'column' }}>
-                        <span style={{ fontWeight: 600, color: '#0f172a' }}>{ord.store}</span>
-                        <span style={{ fontSize: '11px', color: '#64748b' }}>{ord.items}</span>
-                      </div>
-                    </td>
-                    <td style={{ fontWeight: 600 }}>{ord.qty}</td>
-                    <td>
-                      <span className={`status-badge ${ord.badge}`}>{ord.status}</span>
+                {activeDispatches.length === 0 ? (
+                  <tr>
+                    <td colSpan={4} style={{ textAlign: 'center', color: '#64748b', padding: '16px' }}>
+                      No active replenishment dispatches queued
                     </td>
                   </tr>
-                ))}
+                ) : (
+                  activeDispatches.map((ord) => {
+                    const itemsList = Array.isArray(ord.items) ? ord.items : [];
+                    const totalQty = itemsList.reduce((sum, i) => sum + (Number(i.qty) || 0), Number(ord.total_kg) || 0);
+                    const itemsLabel = itemsList.length > 0 ? itemsList.map(i => `${i.name || i.crop_name}`).join(', ') : 'Produce';
+                    const displayStatus = (ord.status || 'in_progress').replace('_', ' ');
+                    return (
+                      <tr key={ord.id}>
+                        <td className="code-font" style={{ fontWeight: 600 }}>{ord.id}</td>
+                        <td>
+                          <div style={{ display: 'flex', flexDirection: 'column' }}>
+                            <span style={{ fontWeight: 600, color: '#0f172a' }}>{ord.from_name || 'Darkstore Hub'}</span>
+                            <span style={{ fontSize: '11px', color: '#64748b' }}>{itemsLabel}</span>
+                          </div>
+                        </td>
+                        <td style={{ fontWeight: 600 }}>{totalQty > 0 ? `${totalQty.toLocaleString('en-IN')} KG` : '—'}</td>
+                        <td>
+                          <span className={`status-badge in-progress`}>{displayStatus}</span>
+                        </td>
+                      </tr>
+                    );
+                  })
+                )}
               </tbody>
             </table>
           </div>
@@ -398,9 +400,9 @@ export default function Dashboard({ onNavigate }) {
           </div>
 
           <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
-            {recentActivities.map((activity) => (
+            {recentActivities.map((activity, i) => (
               <div
-                key={activity.id}
+                key={i}
                 style={{
                   display: 'flex',
                   alignItems: 'center',
@@ -417,25 +419,26 @@ export default function Dashboard({ onNavigate }) {
                       width: '32px',
                       height: '32px',
                       borderRadius: '8px',
-                      backgroundColor: activity.type === 'upload' ? '#e0f2fe' : '#dcfce7',
+                      backgroundColor: activity.type === 'produce' ? '#e0f2fe' : '#dcfce7',
                       display: 'flex',
                       alignItems: 'center',
                       justifyContent: 'center',
-                      color: activity.type === 'upload' ? '#0284c7' : '#16a34a',
+                      color: activity.type === 'produce' ? '#0284c7' : '#16a34a',
                     }}
                   >
-                    {activity.type === 'upload' ? <Upload size={16} /> : <CheckCircle2 size={16} />}
+                    {activity.type === 'produce' ? <Upload size={16} /> : <CheckCircle2 size={16} />}
                   </div>
                   <div>
                     <p style={{ fontSize: '13px', fontWeight: 600, color: '#1e293b' }}>
                       {activity.title}
                     </p>
+                    <p style={{ fontSize: '11px', color: '#64748b' }}>By {activity.actor}</p>
                   </div>
                 </div>
 
                 <div style={{ display: 'flex', alignItems: 'center', gap: '4px', color: '#94a3b8', fontSize: '11.5px', whiteSpace: 'nowrap' }}>
                   <Clock size={12} />
-                  <span>{activity.time}</span>
+                  <span>{new Date(activity.created_at).toLocaleTimeString([], {hour: '2-digit', minute:'2-digit'})}</span>
                 </div>
               </div>
             ))}

@@ -1,5 +1,6 @@
 import React, { useState, useRef, useEffect } from 'react';
-import { Menu, ChevronDown, Warehouse, Bell, LogOut } from 'lucide-react';
+import { Menu, ChevronDown, Warehouse, Store, Bell, LogOut } from 'lucide-react';
+import { getCurrentUser } from '../services/api';
 
 export default function Navbar({
   pageTitle,
@@ -7,10 +8,14 @@ export default function Navbar({
   setSidebarOpen,
   onLogout,
   onNavigate,
-  unreadCount = 5,
+  userRole = 'warehouse_manager',
+  unreadCount = 0,
 }) {
   const [profileOpen, setProfileOpen] = useState(false);
   const dropdownRef = useRef(null);
+  const currentUser = getCurrentUser();
+
+  const isDarkstore = userRole === 'darkstore_manager';
 
   useEffect(() => {
     function handleClickOutside(event) {
@@ -45,7 +50,7 @@ export default function Navbar({
             borderRight: '1px solid var(--border-light)',
             cursor: 'pointer',
           }}
-          onClick={() => onNavigate('dashboard')}
+          onClick={() => onNavigate(isDarkstore ? 'darkstore-dashboard' : 'dashboard')}
           title="Kisan Sathi Portal - Home"
         >
           <img
@@ -72,7 +77,34 @@ export default function Navbar({
         <h1 className="navbar-page-title">{pageTitle}</h1>
       </div>
 
-      <div className="navbar-right">
+      <div className="navbar-right" style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
+        {/* Open other portal in separate browser tab */}
+        <button
+          className="portal-switch-btn"
+          onClick={() => {
+            const targetPortal = isDarkstore ? 'warehouse' : 'darkstore';
+            window.open(`/?portal=${targetPortal}`, '_blank');
+          }}
+          title={isDarkstore ? 'Open Warehouse Manager Portal in a new browser tab' : 'Open Darkstore Hub Portal in a new browser tab'}
+          style={{
+            display: 'flex',
+            alignItems: 'center',
+            gap: '6px',
+            padding: '6px 12px',
+            fontSize: '12px',
+            fontWeight: 600,
+            borderRadius: '20px',
+            border: isDarkstore ? '1px solid #15803d' : '1px solid #0284c7',
+            background: isDarkstore ? '#f0fdf4' : '#f0f9ff',
+            color: isDarkstore ? '#15803d' : '#0369a1',
+            cursor: 'pointer',
+            transition: 'all 0.2s ease',
+          }}
+        >
+          {isDarkstore ? <Warehouse size={14} /> : <Store size={14} />}
+          <span>{isDarkstore ? 'Open Warehouse in New Tab ↗' : 'Open Darkstore in New Tab ↗'}</span>
+        </button>
+
         <div
           className="manager-profile"
           ref={dropdownRef}
@@ -80,7 +112,7 @@ export default function Navbar({
         >
           <img
             src="/assets/manager_avatar.jpg"
-            alt="Warehouse Manager"
+            alt="Manager"
             className="manager-avatar-img"
             onError={(e) => {
               e.target.onerror = null;
@@ -88,8 +120,12 @@ export default function Navbar({
             }}
           />
           <div className="manager-info">
-            <span className="manager-name">Warehouse Manager</span>
-            <span className="manager-sub">Rajasthan Warehouse</span>
+            <span className="manager-name">
+              {currentUser?.full_name || (isDarkstore ? 'Darkstore Manager' : 'Warehouse Manager')}
+            </span>
+            <span className="manager-sub">
+              {isDarkstore ? '🏪 Jaipur Metro Darkstore Hub' : '🏬 Rajasthan Central Warehouse'}
+            </span>
           </div>
           <ChevronDown
             size={16}
@@ -99,17 +135,22 @@ export default function Navbar({
           {profileOpen && (
             <div className="profile-dropdown-menu">
               <div style={{ padding: '8px 16px', borderBottom: '1px solid var(--border-light)' }}>
-                <p style={{ fontSize: '13px', fontWeight: 700, color: '#0f172a' }}>Rajesh Sharma</p>
-                <p style={{ fontSize: '11px', color: '#64748b' }}>rajesh.wh@gov.in</p>
+                <p style={{ fontSize: '13px', fontWeight: 700, color: '#0f172a' }}>
+                  {currentUser?.full_name || (isDarkstore ? 'Darkstore Operations' : 'Warehouse Operations')}
+                </p>
+                <p style={{ fontSize: '11px', color: '#64748b' }}>
+                  {isDarkstore ? 'darkstore.hub@kisansathi.gov.in' : 'warehouse.hub@gov.in'}
+                </p>
               </div>
               <button
                 className="dropdown-item"
                 onClick={() => {
-                  onNavigate('settings');
+                  onNavigate(isDarkstore ? 'darkstore-settings' : 'settings');
                   setProfileOpen(false);
                 }}
               >
-                <Warehouse size={15} /> Warehouse Profile
+                {isDarkstore ? <Store size={15} /> : <Warehouse size={15} />}
+                {isDarkstore ? 'Darkstore Profile' : 'Warehouse Profile'}
               </button>
               <button
                 className="dropdown-item"
