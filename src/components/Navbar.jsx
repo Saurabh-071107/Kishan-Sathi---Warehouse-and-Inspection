@@ -1,5 +1,5 @@
 import React, { useState, useRef, useEffect } from 'react';
-import { Menu, ChevronDown, Warehouse, Store, Bell, LogOut } from 'lucide-react';
+import { Menu, ChevronDown, Warehouse, Store, Bell, LogOut, User } from 'lucide-react';
 import { getCurrentUser } from '../services/api';
 
 export default function Navbar({
@@ -38,35 +38,23 @@ export default function Navbar({
           />
           <div className="gov-brand-text">
             <span className="gov-hindi">भारत सरकार</span>
-            <span className="gov-english">GOVERNMENT OF INDIA</span>
+            <span className="gov-eng">Government of India</span>
           </div>
         </div>
 
-        <div
-          style={{
-            display: 'flex',
-            alignItems: 'center',
-            paddingRight: '16px',
-            borderRight: '1px solid var(--border-light)',
-            cursor: 'pointer',
-          }}
-          onClick={() => onNavigate(isDarkstore ? 'darkstore-dashboard' : 'dashboard')}
-          title="Kisan Sathi Portal - Home"
-        >
-          <img
-            src="/assets/app_logo.png"
-            alt="Kisan Sathi App Logo"
-            style={{
-              height: '32px',
-              width: 'auto',
-              maxWidth: '150px',
-              objectFit: 'contain',
-            }}
-          />
+        <div className="navbar-divider" />
+
+        <div className="app-brand">
+          <span className="app-brand-title">
+            {isDarkstore ? 'Kisan Sathi Darkstore Portal' : 'Kisan Sathi Warehouse Portal'}
+          </span>
+          <span className="app-brand-sub">
+            {isDarkstore ? 'Live Quick-Commerce Inventory & Dispatch Hub' : 'National Agriculture Logistics Network'}
+          </span>
         </div>
 
         <button
-          className="nav-toggle-btn"
+          className="mobile-menu-btn"
           onClick={() => setSidebarOpen(!sidebarOpen)}
           title="Toggle Navigation Menu"
           aria-label="Toggle navigation"
@@ -78,47 +66,28 @@ export default function Navbar({
       </div>
 
       <div className="navbar-right" style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
-        {/* Open other portal in separate browser tab */}
-        <button
-          className="portal-switch-btn"
-          onClick={() => {
-            const targetPortal = isDarkstore ? 'warehouse' : 'darkstore';
-            window.open(`/?portal=${targetPortal}`, '_blank');
-          }}
-          title={isDarkstore ? 'Open Warehouse Manager Portal in a new browser tab' : 'Open Darkstore Hub Portal in a new browser tab'}
-          style={{
-            display: 'flex',
-            alignItems: 'center',
-            gap: '6px',
-            padding: '6px 12px',
-            fontSize: '12px',
-            fontWeight: 600,
-            borderRadius: '20px',
-            border: isDarkstore ? '1px solid #15803d' : '1px solid #0284c7',
-            background: isDarkstore ? '#f0fdf4' : '#f0f9ff',
-            color: isDarkstore ? '#15803d' : '#0369a1',
-            cursor: 'pointer',
-            transition: 'all 0.2s ease',
-          }}
-        >
-          {isDarkstore ? <Warehouse size={14} /> : <Store size={14} />}
-          <span>{isDarkstore ? 'Open Warehouse in New Tab ↗' : 'Open Darkstore in New Tab ↗'}</span>
-        </button>
-
         <div
           className="manager-profile"
           ref={dropdownRef}
           onClick={() => setProfileOpen(!profileOpen)}
         >
-          <img
-            src="/assets/manager_avatar.jpg"
-            alt="Manager"
-            className="manager-avatar-img"
-            onError={(e) => {
-              e.target.onerror = null;
-              e.target.src = '/assets/farmer.png';
+          <div
+            className="manager-avatar-icon"
+            style={{
+              width: '36px',
+              height: '36px',
+              borderRadius: '50%',
+              background: isDarkstore ? '#eaf5ee' : '#e0f2fe',
+              border: isDarkstore ? '2px solid #16a34a' : '2px solid #0284c7',
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'center',
+              color: isDarkstore ? '#15803d' : '#0369a1',
+              flexShrink: 0,
             }}
-          />
+          >
+            <User size={19} />
+          </div>
           <div className="manager-info">
             <span className="manager-name">
               {currentUser?.full_name || (isDarkstore ? 'Darkstore Manager' : 'Warehouse Manager')}

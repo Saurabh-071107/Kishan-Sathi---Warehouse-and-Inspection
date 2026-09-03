@@ -1,4 +1,5 @@
 import React, { useEffect } from 'react';
+import { createPortal } from 'react-dom';
 import { X } from 'lucide-react';
 
 export default function Modal({ isOpen, onClose, title, children, maxWidth = '550px' }) {
@@ -17,8 +18,9 @@ export default function Modal({ isOpen, onClose, title, children, maxWidth = '55
   }, [isOpen, onClose]);
 
   if (!isOpen) return null;
+  if (typeof document === 'undefined') return null;
 
-  return (
+  return createPortal(
     <div
       style={{
         position: 'fixed',
@@ -26,13 +28,16 @@ export default function Modal({ isOpen, onClose, title, children, maxWidth = '55
         left: 0,
         right: 0,
         bottom: 0,
+        width: '100vw',
+        height: '100vh',
         backgroundColor: 'rgba(15, 23, 42, 0.65)',
         backdropFilter: 'blur(4px)',
         display: 'flex',
         alignItems: 'center',
         justifyContent: 'center',
-        zIndex: 999,
-        padding: '20px',
+        zIndex: 99999,
+        padding: '16px',
+        overflowY: 'auto',
       }}
       onClick={onClose}
     >
@@ -43,10 +48,12 @@ export default function Modal({ isOpen, onClose, title, children, maxWidth = '55
           boxShadow: '0 25px 50px -12px rgba(0, 0, 0, 0.25)',
           width: '100%',
           maxWidth: maxWidth,
-          maxHeight: '90vh',
+          maxHeight: 'calc(100vh - 40px)',
           display: 'flex',
           flexDirection: 'column',
           overflow: 'hidden',
+          minHeight: 0,
+          margin: 'auto',
           animation: 'fadeIn 0.2s ease-out',
         }}
         onClick={(e) => e.stopPropagation()}
@@ -56,13 +63,15 @@ export default function Modal({ isOpen, onClose, title, children, maxWidth = '55
             display: 'flex',
             alignItems: 'center',
             justifyContent: 'space-between',
-            padding: '18px 24px',
-            borderBottom: '1px solid var(--border-light)',
+            padding: '16px 22px',
+            borderBottom: '1px solid var(--border-light, #e2e8f0)',
+            flexShrink: 0,
           }}
         >
-          <h3 style={{ fontSize: '17px', fontWeight: 700, color: '#0f172a' }}>{title}</h3>
+          <h3 style={{ fontSize: '16px', fontWeight: 700, color: '#0f172a', margin: 0 }}>{title}</h3>
           <button
             onClick={onClose}
+            type="button"
             style={{
               display: 'flex',
               alignItems: 'center',
@@ -72,16 +81,33 @@ export default function Modal({ isOpen, onClose, title, children, maxWidth = '55
               borderRadius: '8px',
               color: '#64748b',
               background: '#f8fafc',
+              border: 'none',
+              cursor: 'pointer',
+              transition: 'background 0.15s ease',
             }}
+            onMouseEnter={(e) => (e.currentTarget.style.background = '#e2e8f0')}
+            onMouseLeave={(e) => (e.currentTarget.style.background = '#f8fafc')}
           >
             <X size={18} />
           </button>
         </div>
 
-        <div style={{ padding: '24px', overflowY: 'auto' }}>
+        <div
+          className="custom-modal-scroll"
+          style={{
+            padding: '20px 24px',
+            overflowY: 'auto',
+            overflowX: 'hidden',
+            minHeight: 0,
+            flex: '1 1 auto',
+            overscrollBehavior: 'contain',
+            WebkitOverflowScrolling: 'touch',
+          }}
+        >
           {children}
         </div>
       </div>
-    </div>
+    </div>,
+    document.body
   );
 }

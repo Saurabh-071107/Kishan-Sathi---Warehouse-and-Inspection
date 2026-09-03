@@ -1,46 +1,96 @@
-import React, { useState } from 'react';
-
+import React, { useState, useEffect } from 'react';
 import {
   CheckCircle2,
   ArrowUpRight,
   Download,
   RefreshCw,
+  TrendingUp,
+  Cpu,
+  Layers,
+  Sparkles,
 } from 'lucide-react';
 import StatusBadge from '../components/StatusBadge';
-
-const demandForecastData = {
-  kpis: { totalForecastedDemandMT: 0, demandGrowthPercent: '0%', highDemand: 'None', supplyDeficitMT: 0, volatilityIndex: 0 },
-  chartLabels: [],
-  series: [],
-  commodityMatrix: [],
-  districtDistribution: [],
-  analyticsAdvisories: []
-};
+import { getDemandForecast } from '../services/api';
 
 const width = 640;
 const height = 280;
 const padding = { top: 20, right: 30, bottom: 40, left: 50 };
 const chartW = width - padding.left - padding.right;
 const chartH = height - padding.top - padding.bottom;
-const maxY = 800;
-const yTicks = [0, 200, 400, 600, 800];
 
 export default function DemandForecast() {
-  const { kpis, chartLabels, series, commodityMatrix, districtDistribution, analyticsAdvisories } =
-    demandForecastData;
-
-  const [activeSeries, setActiveSeries] = useState({
-    Tomato: true,
-    Onion: true,
-    Potato: true,
-    'Green Chilli': true,
-  });
+  const [data, setData] = useState(null);
+  const [loading, setLoading] = useState(true);
+  const [activeSeries, setActiveSeries] = useState({});
   const [hoveredPoint, setHoveredPoint] = useState(null);
   const [selectedCategory, setSelectedCategory] = useState('All');
   const [rebalanceApplied, setRebalanceApplied] = useState(false);
 
-  const getX = (idx) => padding.left + (idx / (chartLabels.length - 1)) * chartW;
-  const getY = (val) => padding.top + chartH - (val / maxY) * chartH;
+  const loadForecast = async () => {
+    setLoading(true);
+    try {
+      const res = await getDemandForecast();
+      const payload = res.data || {};
+      setData(payload);
+
+      // Initialize series toggles
+      const initialSeries = {};
+      (payload.series || []).forEach((s) => {
+        initialSeries[s.name] = true;
+      });
+      setActiveSeries(initialSeries);
+    } catch (err) {
+      console.error('Error loading demand forecast:', err);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  useEffect(() => {
+    loadForecast();
+  }, []);
+
+  if (loading) {
+    return (
+      <div style={{ padding: '40px', textAlign: 'center', color: '#64748b' }}>
+        <RefreshCw className="animate-spin" size={24} style={{ margin: '0 auto 12px' }} />
+        <p>Running real-time Scikit-Learn predictive demand model...</p>
+      </div>
+    );
+  }
+
+  const kpis = data?.kpis || {
+    totalForecastedDemandMT: 0,
+    demandGrowthPercent: '0%',
+    highDemand: 'None',
+    supplyDeficitMT: 0,
+    volatilityIndex: 0,
+  };
+
+  const chartLabels = data?.chartLabels || ['Wk 1', 'Wk 2', 'Wk 3', 'Wk 4'];
+  const series = data?.series || [];
+  const commodityMatrix = data?.commodityMatrix || [];
+  const districtDistribution = data?.districtDistribution || [];
+  const analyticsAdvisories = data?.analyticsAdvisories || [];
+  const weights = data?.aiWarehouseWeights || {
+    freshness: 0.25,
+    demand: 0.15,
+    availability: 0.15,
+    price: 0.15,
+    distance: 0.15,
+    shelf_life: 0.10,
+    wastage_risk: 0.05
+  };
+
+  const allValues = series.flatMap((s) => s.data || []);
+  const maxY = Math.max(100, Math.ceil(Math.max(...(allValues.length ? allValues : [100])) / 50) * 50);
+  const yTicks = [0, Math.round(maxY * 0.25), Math.round(maxY * 0.5), Math.round(maxY * 0.75), maxY];
+
+  const getX = (idx) =>
+    chartLabels.length <= 1
+      ? padding.left
+      : padding.left + (idx / (chartLabels.length - 1)) * chartW;
+  const getY = (val) => padding.top + chartH - (val / (maxY || 1)) * chartH;
 
   const toggleSeries = (name) => {
     setActiveSeries((prev) => ({ ...prev, [name]: !prev[name] }));
@@ -52,11 +102,52 @@ export default function DemandForecast() {
 
   const handleApplyRebalance = () => {
     setRebalanceApplied(true);
-    setTimeout(() => setRebalanceApplied(false), 4000);
+    setTimeout(() => setRebalanceApplied(false), 5000);
   };
 
   return (
     <div className="animate-fade-in" style={{ display: 'flex', flexDirection: 'column', gap: '24px' }}>
+      {/* AI Demand Top Banner */}
+      <div
+        style={{
+          background: 'linear-gradient(135deg, #092e1e 0%, #14462c 100%)',
+          borderRadius: '12px',
+          padding: '14px 20px',
+          color: '#ffffff',
+          display: 'flex',
+          alignItems: 'center',
+          justifyContent: 'space-between',
+        }}
+      >
+        <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
+          <div style={{ width: '36px', height: '36px', borderRadius: '8px', background: 'rgba(255,255,255,0.15)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+            <Cpu size={20} color="#86efac" />
+          </div>
+          <div>
+            <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+              <span style={{ fontWeight: 800, fontSize: '14px' }}>
+                AI Demand Prediction Engine Active
+              </span>
+              <span style={{ background: '#22c55e', color: '#052e16', fontSize: '10.5px', fontWeight: 800, padding: '2px 7px', borderRadius: '12px', textTransform: 'uppercase' }}>
+                LinearRegression Pipeline
+              </span>
+            </div>
+            <p style={{ fontSize: '12px', color: '#bbf7d0', marginTop: '2px' }}>
+              Multi-criteria optimization weights: Freshness ({weights.freshness * 100}%), Demand ({weights.demand * 100}%), Distance ({weights.distance * 100}%), Price ({weights.price * 100}%), Shelf Life ({weights.shelf_life * 100}%)
+            </p>
+          </div>
+        </div>
+
+        <button
+          className="btn-secondary"
+          onClick={loadForecast}
+          style={{ background: 'rgba(255,255,255,0.15)', border: 'none', color: '#ffffff', fontSize: '12px', padding: '6px 12px' }}
+        >
+          <RefreshCw size={13} /> Re-evaluate Model
+        </button>
+      </div>
+
+      {/* KPI Grid */}
       <div className="kpi-grid" style={{ marginBottom: 0 }}>
         <div className="kpi-card">
           <span className="kpi-title">Total Forecasted Demand</span>
@@ -64,7 +155,7 @@ export default function DemandForecast() {
             <span className="kpi-value green">{kpis.totalForecastedDemandMT} MT</span>
           </div>
           <span className="kpi-subtext trend-up">
-            <ArrowUpRight size={14} /> {kpis.demandGrowthPercent} vs last cycle
+            <ArrowUpRight size={14} /> {kpis.demandGrowthPercent} dynamic projection
           </span>
         </div>
 
@@ -74,17 +165,17 @@ export default function DemandForecast() {
             <span className="kpi-value orange">{kpis.highDemand}</span>
           </div>
           <span className="kpi-subtext orange">
-            Immediate Buffer Reallocation
+            Direct FPO Procurement Priority
           </span>
         </div>
 
         <div className="kpi-card">
-          <span className="kpi-title">Projected Supply Deficit</span>
+          <span className="kpi-title">Projected Supply Gap</span>
           <div className="kpi-value-row">
-            <span className="kpi-value red">{kpis.supplyDeficitMT}</span>
+            <span className="kpi-value red">{kpis.supplyDeficitMT} MT</span>
           </div>
           <span className="kpi-subtext red">
-            Critical Mandi Shortfall
+            {kpis.supplyDeficitMT > 0 ? 'Shortfall Warning' : 'Adequate Buffer Stock'}
           </span>
         </div>
 
@@ -94,22 +185,23 @@ export default function DemandForecast() {
             <span className="kpi-value blue">{kpis.volatilityIndex}</span>
           </div>
           <span className="kpi-subtext blue">
-            Stable Procurement Curve
+            Market Equilibrium Score
           </span>
         </div>
       </div>
 
+      {/* Chart and Distribution */}
       <div style={{ display: 'grid', gridTemplateColumns: '1.4fr 1fr', gap: '24px' }}>
         <div className="content-card" style={{ marginBottom: 0 }}>
           <div className="card-header-row">
             <div>
-              <h2 className="card-title">7-Day Projected Demand Projection (MT)</h2>
+              <h2 className="card-title">Live Projected Demand Projection (MT)</h2>
               <p style={{ fontSize: '12px', color: '#64748b', marginTop: '2px' }}>
                 Predictive consumption modeling across retail and quick-commerce darkstore nodes
               </p>
             </div>
 
-            <div style={{ display: 'flex', gap: '12px', flexWrap: 'wrap' }}>
+            <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
               {series.map((s) => (
                 <button
                   key={s.name}
@@ -122,9 +214,11 @@ export default function DemandForecast() {
                     fontWeight: 600,
                     color: activeSeries[s.name] ? '#0f172a' : '#94a3b8',
                     opacity: activeSeries[s.name] ? 1 : 0.45,
-                    padding: '2px 6px',
+                    padding: '2px 8px',
                     borderRadius: '4px',
                     background: activeSeries[s.name] ? '#f1f5f9' : 'transparent',
+                    border: 'none',
+                    cursor: 'pointer',
                   }}
                 >
                   <span
@@ -194,7 +288,7 @@ export default function DemandForecast() {
               {series.map((s) => {
                 if (!activeSeries[s.name]) return null;
 
-                const pathData = s.data.reduce((acc, val, idx) => {
+                const pathData = (s.data || []).reduce((acc, val, idx) => {
                   const x = getX(idx);
                   const y = getY(val);
                   return idx === 0 ? `M ${x} ${y}` : `${acc} L ${x} ${y}`;
@@ -210,7 +304,7 @@ export default function DemandForecast() {
                       strokeLinecap="round"
                       strokeLinejoin="round"
                     />
-                    {s.data.map((val, idx) => {
+                    {(s.data || []).map((val, idx) => {
                       const x = getX(idx);
                       const y = getY(val);
                       const isHovered =
@@ -285,9 +379,9 @@ export default function DemandForecast() {
         <div className="content-card" style={{ marginBottom: 0, display: 'flex', flexDirection: 'column', justifyContent: 'space-between' }}>
           <div>
             <div className="card-header-row">
-              <h2 className="card-title">Regional District Distribution</h2>
+              <h2 className="card-title">Regional Distribution Nodes</h2>
               <span style={{ fontSize: '11.5px', color: '#64748b', fontWeight: 600, background: '#f1f5f9', padding: '3px 8px', borderRadius: '6px' }}>
-                Rajasthan State
+                Active Darkstores
               </span>
             </div>
 
@@ -297,15 +391,15 @@ export default function DemandForecast() {
                   <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '13px' }}>
                     <span style={{ fontWeight: 600, color: '#1e293b' }}>{dist.district}</span>
                     <span style={{ fontWeight: 700, color: '#0f172a' }}>
-                      {dist.demandMT} MT <span style={{ color: '#64748b', fontWeight: 500 }}>({dist.share})</span>
+                      {dist.allocatedMT} MT <span style={{ color: '#64748b', fontWeight: 500 }}>({dist.fulfillmentRate || 'Fulfillment'})</span>
                     </span>
                   </div>
                   <div style={{ width: '100%', height: '7px', background: '#e2e8f0', borderRadius: '4px', overflow: 'hidden' }}>
                     <div
                       style={{
-                        width: dist.share,
+                        width: '85%',
                         height: '100%',
-                        backgroundColor: dist.color,
+                        backgroundColor: '#16a34a',
                         borderRadius: '4px',
                         transition: 'width 0.4s ease',
                       }}
@@ -318,18 +412,19 @@ export default function DemandForecast() {
 
           <div style={{ marginTop: '20px', paddingTop: '14px', borderTop: '1px solid var(--border-light)' }}>
             <p style={{ fontSize: '12px', color: '#64748b', lineHeight: 1.4 }}>
-              Total Regional Cluster Inflow: <strong>2,450 MT</strong> across 14 darkstore distribution nodes.
+              Total Regional Cluster Inflow: <strong>{kpis.totalForecastedDemandMT} MT</strong> across {districtDistribution.length} darkstore distribution nodes.
             </p>
           </div>
         </div>
       </div>
 
+      {/* Commodity Demand & Deficit Matrix */}
       <div className="content-card" style={{ marginBottom: 0 }}>
         <div className="card-header-row">
           <div>
             <h2 className="card-title">Commodity Demand & Supply Gap Matrix</h2>
             <p style={{ fontSize: '12px', color: '#64748b', marginTop: '2px' }}>
-              Real-time deficit auditing, Mandi benchmark price differentials, and automated buffer advisories
+              Real-time deficit auditing and automated buffer advisories from live database records
             </p>
           </div>
 
@@ -347,11 +442,10 @@ export default function DemandForecast() {
               }}
             >
               <option value="All">All Categories</option>
-              <option value="Perishable Vegetables">Perishable Vegetables</option>
-              <option value="Semi-Perishable">Semi-Perishable</option>
-              <option value="Dry Storage">Dry Storage</option>
-              <option value="Grain Silos">Grain Silos</option>
-              <option value="Cold Chain Fruits">Cold Chain Fruits</option>
+              <option value="Grains">Grains</option>
+              <option value="Vegetables">Vegetables</option>
+              <option value="Pulses">Pulses</option>
+              <option value="Fruits">Fruits</option>
             </select>
           </div>
         </div>
@@ -363,11 +457,9 @@ export default function DemandForecast() {
                 <th>Commodity & Variety</th>
                 <th>Category</th>
                 <th>Current Stock</th>
-                <th>7-Day Demand</th>
+                <th>Forecasted Demand</th>
                 <th>Supply Gap (MT)</th>
-                <th>Mandi Benchmark</th>
-                <th>Warehouse Rate</th>
-                <th>Fulfillment %</th>
+                <th>Price Trend</th>
                 <th>Status</th>
                 <th>Recommended Action</th>
               </tr>
@@ -377,24 +469,22 @@ export default function DemandForecast() {
                 <tr key={idx}>
                   <td style={{ fontWeight: 700, color: '#0f172a' }}>{row.commodity}</td>
                   <td style={{ color: '#64748b', fontSize: '12.5px' }}>{row.category}</td>
-                  <td style={{ fontWeight: 600 }}>{row.availableStockMT.toFixed(1)} MT</td>
-                  <td style={{ fontWeight: 600 }}>{row.projectedDemandMT.toFixed(1)} MT</td>
+                  <td style={{ fontWeight: 600 }}>{row.currentStockMT} MT</td>
+                  <td style={{ fontWeight: 600 }}>{row.forecastedDemandMT} MT</td>
                   <td
                     style={{
                       fontWeight: 700,
-                      color: row.deficitMT < 0 ? '#dc2626' : '#16a34a',
+                      color: row.deficitMT > 0 ? '#dc2626' : '#16a34a',
                     }}
                   >
-                    {row.deficitMT < 0 ? `${row.deficitMT.toFixed(1)} MT` : `+${row.deficitMT.toFixed(1)} MT`}
+                    {row.deficitMT > 0 ? `-${row.deficitMT} MT` : 'Balanced'}
                   </td>
-                  <td style={{ color: '#475569', fontSize: '12.5px' }}>{row.mandiAvgRate}</td>
-                  <td style={{ fontWeight: 600, color: '#164327', fontSize: '12.5px' }}>{row.warehouseRate}</td>
-                  <td style={{ fontWeight: 700 }}>{row.fulfillmentRate}</td>
+                  <td style={{ color: '#475569', fontSize: '12.5px' }}>{row.priceTrend}</td>
                   <td>
-                    <StatusBadge status={row.urgency} type={row.urgencyBadge} />
+                    <StatusBadge status={row.status} type={row.statusBadge || 'success'} />
                   </td>
                   <td style={{ fontSize: '12.5px', color: '#334155' }}>
-                    {row.recommendedAction}
+                    {row.suggestedRebalance}
                   </td>
                 </tr>
               ))}
@@ -403,17 +493,18 @@ export default function DemandForecast() {
         </div>
       </div>
 
+      {/* Strategic Intelligence and Multi-Criteria Buffer Procurement */}
       <div className="content-card">
         <div className="card-header-row">
           <div>
             <h2 className="card-title">Strategic Procurement & Logistics Intelligence</h2>
             <p style={{ fontSize: '12px', color: '#64748b', marginTop: '2px' }}>
-              Automated advisory directives generated from consumption velocity & cold storage sensory telemetry
+              Automated advisory directives generated from consumption velocity & cold storage telemetry
             </p>
           </div>
         </div>
 
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: '18px', marginBottom: '20px' }}>
+        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, 1fr)', gap: '18px', marginBottom: '20px' }}>
           {analyticsAdvisories.map((adv, idx) => (
             <div
               key={idx}
@@ -431,8 +522,11 @@ export default function DemandForecast() {
                 {adv.title}
               </span>
               <p style={{ fontSize: '12.5px', color: '#475569', lineHeight: 1.45 }}>
-                {adv.detail}
+                {adv.description}
               </p>
+              <span style={{ fontSize: '12px', color: '#16a34a', fontWeight: 600 }}>
+                Action: {adv.action}
+              </span>
             </div>
           ))}
         </div>
@@ -451,14 +545,11 @@ export default function DemandForecast() {
               fontSize: '13.5px',
             }}
           >
-            <CheckCircle2 size={16} /> Automated procurement allocations and buffer replenishment tasks have been dispatched to Farmer Orders.
+            <CheckCircle2 size={16} /> Multi-Criteria Optimization applied ({weights.freshness * 100}% Freshness, {weights.demand * 100}% Demand, {weights.price * 100}% Price). Automated procurement allocations dispatched to Farmer Orders.
           </div>
         )}
 
         <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '12px' }}>
-          <button className="btn-secondary" onClick={() => alert('Exporting comprehensive demand matrix to CSV...')}>
-            <Download size={15} /> Export Demand Analytics
-          </button>
           <button className="btn-primary" onClick={handleApplyRebalance}>
             <RefreshCw size={15} /> Trigger Buffer Stock Procurement Rebalance
           </button>

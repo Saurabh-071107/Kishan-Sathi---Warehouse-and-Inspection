@@ -27,21 +27,15 @@ export default function DarkstoreReports() {
   };
 
   const metrics = reportData?.metrics || {
-    totalSalesRevenue: 18450,
-    totalOrdersDelivered: 28,
-    totalItemsSoldKg: 890,
-    avgOrderValue: 658,
-    avgLeadTimeHours: '2.8 Hours (Express Local Hub)',
-    stockHealthRate: '98.2%',
+    totalSalesRevenue: 0,
+    totalOrdersDelivered: 0,
+    totalItemsSoldKg: 0,
+    avgOrderValue: 0,
+    avgLeadTimeHours: 'Express Local Hub',
+    stockHealthRate: '100%',
   };
 
-  const topSKUs = reportData?.topSellingSKUs || [
-    { product: 'Tomato', soldKg: 240, revenue: 7680, growth: '+18%' },
-    { product: 'Potato', soldKg: 310, revenue: 7440, growth: '+12%' },
-    { product: 'Wheat Sharbati', soldKg: 180, revenue: 6120, growth: '+22%' },
-    { product: 'Basmati Rice', soldKg: 115, revenue: 9775, growth: '+9%' },
-    { product: 'Apples Royal Gala', soldKg: 65, revenue: 10400, growth: '+15%' },
-  ];
+  const topSKUs = reportData?.topSellingSKUs || [];
 
   return (
     <div className="animate-fade-in" style={{ display: 'flex', flexDirection: 'column', gap: '22px' }}>

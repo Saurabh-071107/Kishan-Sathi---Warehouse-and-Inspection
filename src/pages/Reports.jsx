@@ -37,7 +37,7 @@ export default function Reports() {
               Stock & Inventory Audit
             </h3>
             <p style={{ fontSize: '12.5px', color: '#64748b', marginTop: '4px' }}>
-              Complete breakdown of 1,245.50 MT produce, batch ages & cold-chain status.
+              Complete breakdown of active warehouse produce, batch ages & cold-chain status.
             </p>
           </div>
 

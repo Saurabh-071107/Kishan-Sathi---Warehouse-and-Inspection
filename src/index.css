@@ -603,17 +603,26 @@ a {
 }
 
 .action-btn-schedule {
+  background: #eff6ff;
   color: #0284c7;
+  border: 1.5px solid #bae6fd;
+  padding: 6px 12px;
+  border-radius: 6px;
   font-weight: 600;
-  font-size: 13px;
+  font-size: 12px;
   display: inline-flex;
   align-items: center;
-  gap: 4px;
+  gap: 5px;
+  cursor: pointer;
+  transition: all 0.15s ease;
 }
 
 .action-btn-schedule:hover {
-  color: #0369a1;
-  text-decoration: underline;
+  background: #0284c7;
+  color: #ffffff;
+  border-color: #0284c7;
+  text-decoration: none;
+  box-shadow: var(--shadow-sm);
 }
 
 .table-footer-actions {
@@ -828,4 +837,28 @@ a {
   .sidebar.mobile-open {
     transform: translateX(0);
   }
+}
+
+/* Custom smooth scrollbar for modals & dialogs */
+.custom-modal-scroll {
+  scrollbar-width: thin;
+  scrollbar-color: #cbd5e1 #f8fafc;
+}
+
+.custom-modal-scroll::-webkit-scrollbar {
+  width: 6px;
+}
+
+.custom-modal-scroll::-webkit-scrollbar-track {
+  background: #f8fafc;
+  border-radius: 4px;
+}
+
+.custom-modal-scroll::-webkit-scrollbar-thumb {
+  background: #cbd5e1;
+  border-radius: 4px;
+}
+
+.custom-modal-scroll::-webkit-scrollbar-thumb:hover {
+  background: #94a3b8;
 }

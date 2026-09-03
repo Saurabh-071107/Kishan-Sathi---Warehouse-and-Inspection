@@ -238,6 +238,11 @@ export async function getDemandData() {
   return apiFetch('/consumers/mandi-rates');
 }
 
+export async function getDemandForecast() {
+  const wId = getWarehouseId() || 'wh_jaipur_001';
+  return apiFetch(`/warehouses/${wId}/demand-forecast`);
+}
+
 // ─── Darkstore Specific APIs ───────────────────────────────────────
 
 export async function getDarkstoreStats() {
@@ -332,3 +337,45 @@ export async function updateDarkstoreSettings(payload) {
     body: JSON.stringify(payload),
   });
 }
+
+// ─── AI Models Integration APIs ────────────────────────────────────
+
+export async function getAIStatus() {
+  return apiFetch('/ai/status');
+}
+
+export async function predictFreshness(payload) {
+  return apiFetch('/ai/predict-freshness', {
+    method: 'POST',
+    body: JSON.stringify(payload),
+  });
+}
+
+export async function predictPrice(payload) {
+  return apiFetch('/ai/predict-price', {
+    method: 'POST',
+    body: JSON.stringify(payload),
+  });
+}
+
+export async function predictShelfLife(payload) {
+  return apiFetch('/ai/predict-shelf-life', {
+    method: 'POST',
+    body: JSON.stringify(payload),
+  });
+}
+
+export async function predictDemand(payload) {
+  return apiFetch('/ai/predict-demand', {
+    method: 'POST',
+    body: JSON.stringify(payload),
+  });
+}
+
+export async function batchAIInspection(payload) {
+  return apiFetch('/ai/batch-inspection', {
+    method: 'POST',
+    body: JSON.stringify(payload),
+  });
+}
+

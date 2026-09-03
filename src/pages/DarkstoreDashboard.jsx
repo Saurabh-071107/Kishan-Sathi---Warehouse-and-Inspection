@@ -48,16 +48,16 @@ export default function DarkstoreDashboard({ onNavigate }) {
   }
 
   const kpis = data?.kpis || {
-    totalStockKg: 2490,
-    totalStockMT: '2.49',
-    totalRevenue: 6450,
-    customerOrdersTotal: 12,
-    pendingOrders: 2,
-    processingOrders: 3,
-    dispatchedOrders: 2,
-    completedOrders: 5,
-    activeWarehouseRestocks: 1,
-    lowStockItems: 3,
+    totalStockKg: 0,
+    totalStockMT: '0.00',
+    totalRevenue: 0,
+    customerOrdersTotal: 0,
+    pendingOrders: 0,
+    processingOrders: 0,
+    dispatchedOrders: 0,
+    completedOrders: 0,
+    activeWarehouseRestocks: 0,
+    lowStockItems: 0,
   };
 
   const darkstore = data?.darkstore || {

@@ -267,49 +267,6 @@ export default function Login({ onLoginSuccess }) {
               >
                 {loading ? 'Authenticating...' : role === 'darkstore_manager' ? 'Login as Darkstore' : 'Login as Warehouse'}
               </button>
-
-              <div style={{ display: 'flex', gap: '8px', marginTop: '6px' }}>
-                <button
-                  type="button"
-                  onClick={() => {
-                    handleRoleChange('warehouse_manager');
-                    setUsername('manager_jaipur');
-                    setPassword('warehouse123');
-                  }}
-                  style={{
-                    flex: 1,
-                    padding: '5px 8px',
-                    fontSize: '11px',
-                    fontWeight: 600,
-                    background: '#f8fafc',
-                    border: '1px solid #e2e8f0',
-                    borderRadius: '6px',
-                    color: '#475569',
-                  }}
-                >
-                  Demo: Warehouse
-                </button>
-                <button
-                  type="button"
-                  onClick={() => {
-                    handleRoleChange('darkstore_manager');
-                    setUsername('darkstore_jaipur');
-                    setPassword('darkstore123');
-                  }}
-                  style={{
-                    flex: 1,
-                    padding: '5px 8px',
-                    fontSize: '11px',
-                    fontWeight: 600,
-                    background: '#f0faf4',
-                    border: '1px solid #bbf7d0',
-                    borderRadius: '6px',
-                    color: '#16a34a',
-                  }}
-                >
-                  Demo: Darkstore
-                </button>
-              </div>
             </form>
 
             <div className="login-card-footer">

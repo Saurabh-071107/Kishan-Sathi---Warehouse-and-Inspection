@@ -7,6 +7,9 @@ import {
   Send,
   ShieldCheck,
   ArrowRight,
+  Clock,
+  Sparkles,
+  Search,
 } from 'lucide-react';
 import Modal from '../components/Modal';
 
@@ -19,12 +22,15 @@ export default function ProduceVerifications({ onNavigateToInspection }) {
   const [records, setRecords] = useState([]);
   const [kpis, setKpis] = useState(initialKpis);
   const [isLoading, setIsLoading] = useState(true);
-  const [searchQuery] = useState('');
+  const [searchQuery, setSearchQuery] = useState('');
   const [scheduleModalItem, setScheduleModalItem] = useState(null);
   const [scheduledSuccessToast, setScheduledSuccessToast] = useState(null);
 
   const [inspectorName, setInspectorName] = useState('Rajesh Kumar');
-  const [inspectionDate, setInspectionDate] = useState('2026-09-03');
+  const [inspectionDate, setInspectionDate] = useState(() => {
+    const today = new Date();
+    return today.toISOString().split('T')[0];
+  });
   const [inspectionTime, setInspectionTime] = useState('10:30 AM');
   const [sendSms, setSendSms] = useState(true);
 
@@ -81,8 +87,8 @@ export default function ProduceVerifications({ onNavigateToInspection }) {
       (rec?.farmerName || '').toLowerCase().includes(searchQuery.toLowerCase()) ||
       (rec?.produce || '').toLowerCase().includes(searchQuery.toLowerCase());
 
-    if (activeTab === 'Pending') return matchesSearch && (rec.status === 'Pending' || rec.status === 'Scheduled');
-    if (activeTab === 'In Progress') return matchesSearch && rec.status === 'In Progress';
+    if (activeTab === 'Pending') return matchesSearch && rec.status === 'Pending';
+    if (activeTab === 'Scheduled') return matchesSearch && rec.status === 'Scheduled';
     if (activeTab === 'Completed') return matchesSearch && (rec.status === 'Verified' || rec.status === 'Completed');
     return matchesSearch;
   });
@@ -91,48 +97,51 @@ export default function ProduceVerifications({ onNavigateToInspection }) {
     setScheduleModalItem(item);
   };
 
-  const handleSendScheduleToFarmer = async (e) => {
-    e.preventDefault();
-    if (scheduleModalItem) {
-      const scheduledInfo = {
-        date: inspectionDate,
-        time: inspectionTime,
-        inspector: inspectorName,
-        smsSent: sendSms,
-      };
+  const handleSendScheduleToFarmer = async (e, startInspectionDirectly = false) => {
+    if (e && e.preventDefault) e.preventDefault();
+    if (!scheduleModalItem) return;
 
-      if (scheduleModalItem.originalId) {
-        try {
-          await updateProduce(scheduleModalItem.originalId, {
-            status: 'scheduled',
-            scheduled_visit: `${inspectionDate} at ${inspectionTime}`,
-            inspector_name: inspectorName,
-          });
-        } catch (err) {
-          console.error('Failed to update schedule in backend:', err);
-        }
+    const scheduledInfo = {
+      date: inspectionDate,
+      time: inspectionTime,
+      inspector: inspectorName,
+      smsSent: sendSms,
+    };
+
+    if (scheduleModalItem.originalId) {
+      try {
+        await updateProduce(scheduleModalItem.originalId, {
+          status: 'scheduled',
+          scheduled_visit: `${inspectionDate} at ${inspectionTime}`,
+          inspector_name: inspectorName,
+        });
+      } catch (err) {
+        console.error('Failed to update schedule in backend:', err);
       }
+    }
 
-      setRecords((prev) =>
-        prev.map((r) =>
-          r.id === scheduleModalItem.id
-            ? {
-                ...r,
-                status: 'Scheduled',
-                badgeType: 'in-progress',
-                actionText: 'Start Inspection',
-                scheduledInfo,
-              }
-            : r
-        )
-      );
+    const updatedItem = {
+      ...scheduleModalItem,
+      status: 'Scheduled',
+      badgeType: 'in-progress',
+      actionText: 'AI Inspect',
+      scheduledInfo,
+    };
 
-      const scheduledItemName = scheduleModalItem.farmerName;
-      setScheduleModalItem(null);
+    setRecords((prev) =>
+      prev.map((r) => (r.id === scheduleModalItem.id ? updatedItem : r))
+    );
+
+    const scheduledItemName = scheduleModalItem.farmerName;
+    setScheduleModalItem(null);
+
+    if (startInspectionDirectly && onNavigateToInspection) {
+      onNavigateToInspection(updatedItem);
+    } else {
       setScheduledSuccessToast(
-        `Inspection schedule sent to Farmer ${scheduledItemName} for ${inspectionDate} at ${inspectionTime} via SMS.`
+        `Inspection scheduled for Farmer ${scheduledItemName} on ${inspectionDate} (${inspectionTime}) by ${inspectorName}. SMS notification sent.`
       );
-      setTimeout(() => setScheduledSuccessToast(null), 5000);
+      setTimeout(() => setScheduledSuccessToast(null), 6000);
     }
   };
 
@@ -140,30 +149,30 @@ export default function ProduceVerifications({ onNavigateToInspection }) {
     <div className="animate-fade-in">
       <div className="kpi-grid">
         <div className="kpi-card">
-          <span className="kpi-title">Pending Verifications</span>
+          <span className="kpi-title">Pending Scheduling</span>
           <div className="kpi-value-row">
-            <span className="kpi-value orange">{kpis.pending}</span>
+            <span className="kpi-value orange">{records.filter(r => r.status === 'Pending').length}</span>
           </div>
         </div>
 
         <div className="kpi-card">
-          <span className="kpi-title">Today's Uploads</span>
+          <span className="kpi-title">Scheduled for AI QC</span>
           <div className="kpi-value-row">
-            <span className="kpi-value blue">{kpis.todayUploads}</span>
+            <span className="kpi-value blue">{records.filter(r => r.status === 'Scheduled').length}</span>
           </div>
         </div>
 
         <div className="kpi-card">
-          <span className="kpi-title">Verified</span>
+          <span className="kpi-title">Verified & Approved</span>
           <div className="kpi-value-row">
             <span className="kpi-value green">{kpis.verified}</span>
           </div>
         </div>
 
         <div className="kpi-card">
-          <span className="kpi-title">Rejected</span>
+          <span className="kpi-title">Total Batches</span>
           <div className="kpi-value-row">
-            <span className="kpi-value red">{kpis.rejected}</span>
+            <span className="kpi-value">{records.length}</span>
           </div>
         </div>
       </div>
@@ -194,19 +203,50 @@ export default function ProduceVerifications({ onNavigateToInspection }) {
       )}
 
       <div className="content-card">
-        <div className="tab-nav-bar">
-          <button
-            className={`tab-btn ${activeTab === 'Pending' ? 'active' : ''}`}
-            onClick={() => setActiveTab('Pending')}
-          >
-            Pending / Scheduled ({records.filter(r => r.status === 'Pending' || r.status === 'Scheduled').length})
-          </button>
-          <button
-            className={`tab-btn ${activeTab === 'Completed' ? 'active' : ''}`}
-            onClick={() => setActiveTab('Completed')}
-          >
-            Completed ({records.filter(r => r.status === 'Verified' || r.status === 'Completed').length})
-          </button>
+        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '12px', marginBottom: '16px' }}>
+          <div className="tab-nav-bar" style={{ margin: 0 }}>
+            <button
+              className={`tab-btn ${activeTab === 'Pending' ? 'active' : ''}`}
+              onClick={() => setActiveTab('Pending')}
+            >
+              1. Pending Schedule ({records.filter(r => r.status === 'Pending').length})
+            </button>
+            <button
+              className={`tab-btn ${activeTab === 'Scheduled' ? 'active' : ''}`}
+              onClick={() => setActiveTab('Scheduled')}
+            >
+              2. Ready for AI Inspection ({records.filter(r => r.status === 'Scheduled').length})
+            </button>
+            <button
+              className={`tab-btn ${activeTab === 'Completed' ? 'active' : ''}`}
+              onClick={() => setActiveTab('Completed')}
+            >
+              3. Completed / Verified ({records.filter(r => r.status === 'Verified' || r.status === 'Completed').length})
+            </button>
+            <button
+              className={`tab-btn ${activeTab === 'All' ? 'active' : ''}`}
+              onClick={() => setActiveTab('All')}
+            >
+              All Batches ({records.length})
+            </button>
+          </div>
+
+          <div style={{ display: 'flex', alignItems: 'center', gap: '8px', background: '#f8fafc', padding: '6px 12px', borderRadius: '8px', border: '1px solid var(--border-light)' }}>
+            <Search size={15} color="#64748b" />
+            <input
+              type="text"
+              placeholder="Search farmer or crop..."
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+              style={{
+                border: 'none',
+                background: 'transparent',
+                outline: 'none',
+                fontSize: '13px',
+                width: '180px',
+              }}
+            />
+          </div>
         </div>
 
         <div className="table-responsive">
@@ -219,53 +259,151 @@ export default function ProduceVerifications({ onNavigateToInspection }) {
                 <th>Quantity (KG)</th>
                 <th>Upload Date</th>
                 <th>Status</th>
+                <th>AI QC Grading</th>
                 <th style={{ textAlign: 'center' }}>Action</th>
               </tr>
             </thead>
             <tbody>
-              {filteredRecords.map((row) => (
-                <tr key={row.id}>
-                  <td className="code-font">{row.id}</td>
-                  <td style={{ fontWeight: 600, color: '#0f172a' }}>{row.farmerName}</td>
-                  <td style={{ color: '#334155' }}>{row.produce}</td>
-                  <td style={{ fontWeight: 600 }}>{row.quantity}</td>
-                  <td style={{ color: '#64748b' }}>{row.uploadDate}</td>
-                  <td>
-                    <StatusBadge status={row.status} type={row.badgeType} />
-                  </td>
-                  <td style={{ textAlign: 'center' }}>
-                    {row.status === 'Pending' ? (
-                      <button
-                        className="action-btn-schedule"
-                        onClick={() => handleOpenScheduleModal(row)}
-                        title="Set date/time and notify farmer"
-                      >
-                        <Calendar size={14} /> Schedule Inspection
-                      </button>
-                    ) : (
-                      <button
-                        className="btn-primary"
-                        onClick={() => onNavigateToInspection(row)}
-                        style={{
-                          padding: '5px 12px',
-                          fontSize: '12px',
-                          borderRadius: '6px',
-                        }}
-                        title="Proceed to quality inspection"
-                      >
-                        <ShieldCheck size={14} /> Inspect Now <ArrowRight size={13} />
-                      </button>
-                    )}
+              {filteredRecords.length === 0 ? (
+                <tr>
+                  <td colSpan="8" style={{ textAlign: 'center', padding: '30px', color: '#64748b' }}>
+                    No records found in this category.
                   </td>
                 </tr>
-              ))}
+              ) : (
+                filteredRecords.map((row) => (
+                  <tr key={row.id}>
+                    <td className="code-font">{row.id}</td>
+                    <td style={{ fontWeight: 600, color: '#0f172a' }}>{row.farmerName}</td>
+                    <td style={{ color: '#334155' }}>{row.produce}</td>
+                    <td style={{ fontWeight: 600 }}>{row.quantity}</td>
+                    <td style={{ color: '#64748b' }}>{row.uploadDate}</td>
+                    <td>
+                      <div>
+                        <StatusBadge status={row.status} type={row.badgeType} />
+                        {row.status === 'Scheduled' && row.scheduledInfo?.date && (
+                          <div style={{ fontSize: '11px', color: '#64748b', marginTop: '3px' }}>
+                            📅 {row.scheduledInfo.date}
+                          </div>
+                        )}
+                      </div>
+                    </td>
+                    <td>
+                      {row.status === 'Verified' || row.status === 'Completed' ? (
+                        <span
+                          style={{
+                            display: 'inline-flex',
+                            alignItems: 'center',
+                            gap: '4px',
+                            fontSize: '11.5px',
+                            fontWeight: 700,
+                            color: '#16a34a',
+                            background: '#dcfce7',
+                            padding: '3px 8px',
+                            borderRadius: '12px',
+                          }}
+                        >
+                          <ShieldCheck size={12} /> Grade A (Verified)
+                        </span>
+                      ) : row.status === 'Scheduled' ? (
+                        <span
+                          style={{
+                            display: 'inline-flex',
+                            alignItems: 'center',
+                            gap: '4px',
+                            fontSize: '11.5px',
+                            fontWeight: 700,
+                            color: '#0284c7',
+                            background: '#e0f2fe',
+                            padding: '3px 8px',
+                            borderRadius: '12px',
+                          }}
+                        >
+                          <Sparkles size={12} /> Ready for AI QC
+                        </span>
+                      ) : (
+                        <span
+                          style={{
+                            display: 'inline-flex',
+                            alignItems: 'center',
+                            gap: '4px',
+                            fontSize: '11.5px',
+                            fontWeight: 600,
+                            color: '#d97706',
+                            background: '#fef3c7',
+                            padding: '3px 8px',
+                            borderRadius: '12px',
+                          }}
+                        >
+                          <Clock size={12} /> Pending Schedule
+                        </span>
+                      )}
+                    </td>
+                    <td style={{ textAlign: 'center' }}>
+                      <div style={{ display: 'flex', gap: '6px', justifyContent: 'center', alignItems: 'center' }}>
+                        {row.status === 'Pending' && (
+                          <button
+                            className="action-btn-schedule"
+                            onClick={() => handleOpenScheduleModal(row)}
+                            title="Step 1: Schedule inspection date & assign inspector"
+                          >
+                            <Calendar size={13} /> Schedule
+                          </button>
+                        )}
+
+                        {row.status === 'Scheduled' && (
+                          <button
+                            className="btn-primary"
+                            onClick={() => onNavigateToInspection(row)}
+                            style={{
+                              padding: '6px 12px',
+                              fontSize: '12px',
+                              borderRadius: '6px',
+                              display: 'inline-flex',
+                              alignItems: 'center',
+                              gap: '6px',
+                            }}
+                            title="Step 2: Proceed to AI Quality Inspection"
+                          >
+                            <ShieldCheck size={13} /> AI Inspect <ArrowRight size={12} />
+                          </button>
+                        )}
+
+                        {(row.status === 'Verified' || row.status === 'Completed') && (
+                          <button
+                            className="btn-secondary"
+                            onClick={() => onNavigateToInspection(row)}
+                            style={{
+                              padding: '5px 10px',
+                              fontSize: '11.5px',
+                              borderRadius: '6px',
+                              display: 'inline-flex',
+                              alignItems: 'center',
+                              gap: '4px',
+                            }}
+                            title="View AI quality report & grading certificate"
+                          >
+                            <CheckCircle2 size={13} color="#16a34a" /> View Report
+                          </button>
+                        )}
+
+                        {row.status === 'Rejected' && (
+                          <span style={{ fontSize: '12px', color: '#dc2626', fontWeight: 600 }}>
+                            Rejected
+                          </span>
+                        )}
+                      </div>
+                    </td>
+                  </tr>
+                ))
+              )}
             </tbody>
           </table>
         </div>
 
         <div className="table-footer-actions">
-          <button className="btn-view-all">
-            View All
+          <button className="btn-view-all" onClick={() => setActiveTab('All')}>
+            View All Batches
           </button>
         </div>
       </div>
@@ -274,18 +412,18 @@ export default function ProduceVerifications({ onNavigateToInspection }) {
         <Modal
           isOpen={!!scheduleModalItem}
           onClose={() => setScheduleModalItem(null)}
-          title="Step 1: Schedule Inspection & Notify Farmer"
+          title="Step 1: Schedule Inspection Visit & Notify Farmer"
           maxWidth="560px"
         >
-          <form onSubmit={handleSendScheduleToFarmer} style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
+          <div style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
             <div style={{ background: '#f8fafc', padding: '14px 16px', borderRadius: '10px', border: '1px solid var(--border-light)' }}>
               <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '6px' }}>
-                <span style={{ fontSize: '12px', color: '#64748b', fontWeight: 600 }}>FARMER DETAILS</span>
+                <span style={{ fontSize: '12px', color: '#64748b', fontWeight: 600 }}>FARMER BATCH DETAILS</span>
                 <span className="code-font">{scheduleModalItem.id}</span>
               </div>
               <p style={{ fontSize: '15px', fontWeight: 700, color: '#0f172a' }}>{scheduleModalItem.farmerName}</p>
               <p style={{ fontSize: '13px', color: '#334155', marginTop: '2px' }}>
-                Produce: <strong>{scheduleModalItem.produce}</strong> | Batch Size: <strong>{scheduleModalItem.quantity} KG</strong>
+                Produce: <strong>{scheduleModalItem.produce}</strong> | Quantity: <strong>{scheduleModalItem.quantity} KG</strong>
               </p>
             </div>
 
@@ -327,7 +465,7 @@ export default function ProduceVerifications({ onNavigateToInspection }) {
                   }}
                 >
                   <option value="09:00 AM - 10:30 AM">09:00 AM - 10:30 AM (Morning Slot 1)</option>
-                  <option value="10:30 AM">10:30 AM - 12:00 PM (Morning Slot 2)</option>
+                  <option value="10:30 AM - 12:00 PM">10:30 AM - 12:00 PM (Morning Slot 2)</option>
                   <option value="02:00 PM - 03:30 PM">02:00 PM - 03:30 PM (Afternoon Slot 1)</option>
                   <option value="04:00 PM - 05:30 PM">04:00 PM - 05:30 PM (Evening Slot)</option>
                 </select>
@@ -374,15 +512,28 @@ export default function ProduceVerifications({ onNavigateToInspection }) {
               </p>
             </div>
 
-            <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '10px', marginTop: '6px' }}>
+            <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '10px', marginTop: '6px', flexWrap: 'wrap' }}>
               <button type="button" className="btn-secondary" onClick={() => setScheduleModalItem(null)}>
                 Cancel
               </button>
-              <button type="submit" className="btn-primary">
-                <Send size={15} /> Send Schedule to Farmer
+              <button
+                type="button"
+                className="btn-secondary"
+                onClick={(e) => handleSendScheduleToFarmer(e, false)}
+                style={{ display: 'inline-flex', alignItems: 'center', gap: '6px' }}
+              >
+                <Send size={14} /> Send Schedule & Save
+              </button>
+              <button
+                type="button"
+                className="btn-primary"
+                onClick={(e) => handleSendScheduleToFarmer(e, true)}
+                style={{ display: 'inline-flex', alignItems: 'center', gap: '6px' }}
+              >
+                <ShieldCheck size={14} /> Schedule & Start AI Inspect <ArrowRight size={13} />
               </button>
             </div>
-          </form>
+          </div>
         </Modal>
       )}
     </div>

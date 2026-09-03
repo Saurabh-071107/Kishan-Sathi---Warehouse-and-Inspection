@@ -453,6 +453,7 @@ export default function FarmerOrders() {
           isOpen={publishModal}
           onClose={() => setPublishModal(false)}
           title="Publish Crop Procurement Requirement (Regional Broadcast)"
+          scrollable
         >
           <form onSubmit={handlePublishRequirement} style={{ display: 'flex', flexDirection: 'column', gap: '14px' }}>
             <div style={{ background: '#f0fdf4', border: '1px solid #bbf7d0', padding: '12px', borderRadius: '8px', fontSize: '12.5px', color: '#166534' }}>

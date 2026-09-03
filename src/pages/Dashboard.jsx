@@ -52,11 +52,19 @@ export default function Dashboard({ onNavigate }) {
 
   let cumulativePercent = 0;
   const kpis = stats.kpis;
+  const totalStockNum = Number(kpis.totalStockMT) || 1;
+  const categoryColors = {
+    Grains: '#16a34a',
+    Vegetables: '#eab308',
+    Fruits: '#dc2626',
+    Pulses: '#8b5cf6',
+    Spices: '#ea580c',
+  };
   const stockOverview = stats.stockOverview.map(s => ({
     category: s.category || 'Other',
     mt: s.available_mt,
-    percentage: 25, // Mock percentage for now
-    color: '#3b82f6'
+    percentage: s.percentage !== undefined ? s.percentage : Math.round(((s.available_mt || 0) / totalStockNum) * 100),
+    color: categoryColors[s.category] || '#3b82f6'
   }));
   const recentActivities = stats.recentActivity;
 
@@ -73,9 +81,11 @@ export default function Dashboard({ onNavigate }) {
           </div>
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginTop: '6px' }}>
             <span className="kpi-subtext trend-up">
-              <ArrowUpRight size={14} /> +2.4%
+              <ArrowUpRight size={14} /> Active Storage
             </span>
-            <span style={{ fontSize: '11.5px', color: '#64748b', fontWeight: 600 }}>Val: ₹28.75L</span>
+            <span style={{ fontSize: '11.5px', color: '#64748b', fontWeight: 600 }}>
+              Val: ₹{kpis.totalValueINR ? (kpis.totalValueINR / 100000).toFixed(2) + 'L' : '0.00L'}
+            </span>
           </div>
         </div>
 

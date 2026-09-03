@@ -210,6 +210,29 @@ export default function DarkstoreOrders() {
     }
   };
 
+  const handleRevertOrUpdateStatus = async (orderId, newStatus) => {
+    setActionLoading(true);
+    try {
+      await updateOrderStatus(orderId, {
+        status: newStatus,
+        notes: `Order status manually updated/reverted to ${newStatus}`,
+      });
+      await loadOrders();
+      if (selectedOrder && selectedOrder.id === orderId) {
+        setSelectedOrder((prev) => (prev ? {
+          ...prev,
+          status: newStatus,
+          normalizedStatus: newStatus.replace('_', ' '),
+          badgeType: badgeTypeMap[newStatus] || 'pending',
+        } : null));
+      }
+    } catch (err) {
+      alert(err.message || 'Error reverting/updating order status');
+    } finally {
+      setActionLoading(false);
+    }
+  };
+
   const renderWorkflowStepIndicator = (status) => {
     const isPending = status === 'pending';
     const isAccepted = ['accepted', 'in_progress', 'in progress', 'processing'].includes(status);
@@ -507,6 +530,7 @@ export default function DarkstoreOrders() {
           isOpen={!!selectedOrder}
           onClose={() => setSelectedOrder(null)}
           title={`Order Lifecycle - ${selectedOrder.id}`}
+          scrollable
         >
           <div style={{ display: 'flex', flexDirection: 'column', gap: '18px' }}>
 
@@ -640,6 +664,44 @@ export default function DarkstoreOrders() {
                 <span><strong>Consignment Delivered & Received!</strong> Darkstore has integrated this produce into their retail stock ledger.</span>
               </div>
             )}
+
+            {/* Quick Status Override & Revert Control from Anywhere */}
+            <div style={{ marginTop: '12px', paddingTop: '12px', borderTop: '1px dashed #e2e8f0' }}>
+              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '8px' }}>
+                <span style={{ fontSize: '12px', fontWeight: 700, color: '#475569', display: 'flex', alignItems: 'center', gap: '4px' }}>
+                  <RefreshCw size={13} color="#0284c7" /> Revert / Change Order Status
+                </span>
+                <span style={{ fontSize: '11px', color: '#64748b' }}>Current: <strong>{selectedOrder.status}</strong></span>
+              </div>
+              <div style={{ display: 'flex', gap: '6px', flexWrap: 'wrap' }}>
+                {['pending', 'in_progress', 'dispatched', 'completed', 'cancelled'].map((st) => (
+                  <button
+                    key={st}
+                    type="button"
+                    disabled={actionLoading || selectedOrder.status === st}
+                    onClick={() => handleRevertOrUpdateStatus(selectedOrder.id, st)}
+                    style={{
+                      padding: '5px 10px',
+                      borderRadius: '6px',
+                      fontSize: '11.5px',
+                      fontWeight: 600,
+                      cursor: selectedOrder.status === st ? 'not-allowed' : 'pointer',
+                      border: '1px solid',
+                      borderColor: selectedOrder.status === st ? '#e2e8f0' : '#cbd5e1',
+                      background: selectedOrder.status === st ? '#f1f5f9' : '#ffffff',
+                      color: selectedOrder.status === st ? '#94a3b8' : '#334155',
+                      transition: 'all 0.15s ease',
+                    }}
+                  >
+                    {st === 'pending' && '↺ Revert to Pending'}
+                    {st === 'in_progress' && '⚡ Set In Progress'}
+                    {st === 'dispatched' && '🚚 Set Dispatched'}
+                    {st === 'completed' && '✓ Mark Delivered'}
+                    {st === 'cancelled' && '✕ Cancel / Reject'}
+                  </button>
+                ))}
+              </div>
+            </div>
 
           </div>
         </Modal>
