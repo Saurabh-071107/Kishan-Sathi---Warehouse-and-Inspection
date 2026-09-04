@@ -33,6 +33,7 @@ const darkstoreNavItems = [
   { id: 'darkstore-customer-orders', label: 'Customer Orders', subLabel: 'Territory Orders', icon: ShoppingBag, badgeKey: 'customer_order' },
   { id: 'darkstore-stock', label: 'Darkstore Stock', subLabel: 'Inventory Ledger', icon: Package },
   { id: 'darkstore-warehouse-orders', label: 'Warehouse Orders', subLabel: 'Restock Inbound', icon: Truck },
+  { id: 'darkstore-demand-forecast', label: 'Demand Forecast', subLabel: '& AI Predictions', icon: TrendingUp },
   { id: 'darkstore-reports', label: 'Reports', subLabel: '& Analytics', icon: FileBarChart },
   { id: 'notifications', label: 'Notifications', icon: Bell, badgeKey: 'notification' },
   { id: 'darkstore-settings', label: 'Settings', subLabel: '& Territory', icon: Settings },

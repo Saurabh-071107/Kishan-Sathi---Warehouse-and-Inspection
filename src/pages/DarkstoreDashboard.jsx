@@ -1,7 +1,8 @@
 import React, { useState, useEffect } from 'react';
 import {
   Boxes, ShoppingBag, Truck, AlertTriangle, ArrowUpRight, Clock, CheckCircle2,
-  ChevronRight, Thermometer, Droplets, MapPin, Store, RefreshCw, PlusCircle
+  ChevronRight, Thermometer, Droplets, MapPin, Store, RefreshCw, PlusCircle,
+  TrendingUp, Sparkles, Cpu
 } from 'lucide-react';
 import { getDarkstoreStats, getDarkstoreWarehouseOrders } from '../services/api';
 import StatusBadge from '../components/StatusBadge';
@@ -74,7 +75,6 @@ export default function DarkstoreDashboard({ onNavigate }) {
   return (
     <div className="animate-fade-in" style={{ display: 'flex', flexDirection: 'column', gap: '22px' }}>
       
-      {/* Top Banner with Darkstore Territory Info */}
       <div
         style={{
           background: 'linear-gradient(135deg, #1e5233 0%, #153823 100%)',
@@ -114,18 +114,24 @@ export default function DarkstoreDashboard({ onNavigate }) {
           </div>
         </div>
 
-        <div style={{ display: 'flex', gap: '10px' }}>
+        <div style={{ display: 'flex', gap: '10px', flexWrap: 'wrap' }}>
+          <button
+            onClick={() => onNavigate('darkstore-demand-forecast')}
+            className="btn-secondary"
+            style={{ background: 'rgba(255, 255, 255, 0.18)', color: '#ffffff', fontWeight: 700, border: 'none', display: 'inline-flex', alignItems: 'center', gap: '6px' }}
+          >
+            <TrendingUp size={16} color="#86efac" /> AI Demand Forecast
+          </button>
           <button
             onClick={() => onNavigate('darkstore-warehouse-orders')}
             className="btn-primary"
             style={{ background: '#ffffff', color: '#1e5233', fontWeight: 700, border: 'none' }}
           >
-            <PlusCircle size={16} /> Order from Nearest Warehouse
+            <PlusCircle size={16} /> Order from Warehouse
           </button>
         </div>
       </div>
 
-      {/* KPI Cards Grid */}
       <div className="kpi-grid" style={{ marginBottom: 0 }}>
         <div className="kpi-card" onClick={() => onNavigate('darkstore-stock')} style={{ cursor: 'pointer' }}>
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>

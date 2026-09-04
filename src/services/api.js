@@ -324,6 +324,11 @@ export async function getDarkstoreReports() {
   return apiFetch(`/darkstores/${dsId}/reports`);
 }
 
+export async function getDarkstoreDemandForecast() {
+  const dsId = getDarkstoreId() || 'ds_jaipur_central_01';
+  return apiFetch(`/darkstores/${dsId}/demand-forecast`);
+}
+
 export async function getDarkstoreProfile() {
   const dsId = getDarkstoreId();
   if (!dsId) throw new Error('No darkstore assigned');

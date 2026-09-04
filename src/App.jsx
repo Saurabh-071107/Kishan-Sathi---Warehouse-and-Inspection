@@ -13,11 +13,11 @@ import Notifications from './pages/Notifications';
 import Reports from './pages/Reports';
 import Settings from './pages/Settings';
 
-// Darkstore Specific Pages
 import DarkstoreDashboard from './pages/DarkstoreDashboard';
 import DarkstoreCustomerOrders from './pages/DarkstoreCustomerOrders';
 import DarkstoreStock from './pages/DarkstoreStock';
 import DarkstoreWarehouseOrders from './pages/DarkstoreWarehouseOrders';
+import DarkstoreDemandForecast from './pages/DarkstoreDemandForecast';
 import DarkstoreReports from './pages/DarkstoreReports';
 import DarkstoreSettings from './pages/DarkstoreSettings';
 
@@ -42,11 +42,11 @@ const screenTitles = {
   notifications: 'Notifications',
   settings: 'Warehouse Settings & Profile',
 
-  // Darkstore Screen Titles
   'darkstore-dashboard': 'Darkstore Hub Dashboard',
   'darkstore-customer-orders': 'Customer Territory Orders',
   'darkstore-stock': 'Darkstore Stock Management',
   'darkstore-warehouse-orders': 'Warehouse Restock Orders',
+  'darkstore-demand-forecast': 'Darkstore Demand Forecast & AI Insights',
   'darkstore-reports': 'Darkstore Analytics & Reports',
   'darkstore-settings': 'Darkstore & Territory Settings',
 };
@@ -56,6 +56,7 @@ const darkstoreOnlyScreens = [
   'darkstore-customer-orders',
   'darkstore-stock',
   'darkstore-warehouse-orders',
+  'darkstore-demand-forecast',
   'darkstore-reports',
   'darkstore-settings',
 ];
@@ -227,7 +228,6 @@ export default function App() {
             {activeScreen === 'reports' && <Reports />}
             {activeScreen === 'settings' && <Settings />}
 
-            {/* Darkstore Screens */}
             {activeScreen === 'darkstore-dashboard' && (
               <DarkstoreDashboard onNavigate={(scr) => setActiveScreen(scr)} />
             )}
@@ -240,10 +240,12 @@ export default function App() {
             {activeScreen === 'darkstore-warehouse-orders' && (
               <DarkstoreWarehouseOrders prefillCrop={restockPrefillCrop} />
             )}
+            {activeScreen === 'darkstore-demand-forecast' && (
+              <DarkstoreDemandForecast onNavigateToRestock={handleNavigateToRestock} />
+            )}
             {activeScreen === 'darkstore-reports' && <DarkstoreReports />}
             {activeScreen === 'darkstore-settings' && <DarkstoreSettings />}
 
-            {/* Shared Screens */}
             {activeScreen === 'notifications' && (
               <Notifications onNavigate={(scr) => setActiveScreen(scr)} />
             )}
